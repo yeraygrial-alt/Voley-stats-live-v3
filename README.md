@@ -1,15 +1,21 @@
 # CYLSTATS
 
-Aplicación web progresiva para registrar estadísticas de voleibol.
+Aplicación web progresiva para registrar estadísticas de voleibol, consultar el marcador y analizar el rendimiento durante el partido.
 
-## Novedades de esta versión
-- Los líberos asignados en los dos espacios opcionales tienen un botón propio para seleccionarlos y registrar sus acciones con el mismo flujo de estadísticas que el resto de jugadores.
-- Las acciones de los líberos se incluyen en estadísticas individuales, estadísticas por fundamento, informes y exportaciones CSV.
-- Nuevo fundamento **Free ball**, con valoraciones Perfecta, Positiva, Negativa y Error.
-- Las estadísticas de Free ball se incluyen en el análisis en directo y en los informes.
+## Funciones
+- Gestión de equipos y plantillas con hasta dos líberos.
+- Configuración de seis titulares, rotación y colocador.
+- Dos espacios opcionales para identificar los líberos de la plantilla en cada partido. Solo uno puede estar en pista simultáneamente según el reglamento.
+- Registro de acciones y actualización automática del marcador en acciones que conceden punto.
+- Nueva pestaña de Estadísticas para consultar en directo el marcador, acciones, positivos, errores, puntos derivados de acciones, rendimiento individual, fundamentos y últimas acciones.
+- Informes, biblioteca y exportación CSV/JSON.
+- Datos guardados localmente en el dispositivo y funcionamiento sin conexión tras la primera carga.
 
 ## Publicación
-Sube el contenido de este ZIP a la raíz del repositorio de GitHub Pages (index.html debe quedar en la raíz, no dentro de una carpeta adicional).
+Sube el contenido de esta carpeta a la raíz del repositorio GitHub Pages, sustituyendo los archivos anteriores.
 
 ## Datos
-La aplicación guarda los datos localmente en el navegador/dispositivo. No sincroniza automáticamente los datos entre dispositivos. Se conserva la clave de almacenamiento local anterior para mantener los datos del navegador existente.
+Los datos permanecen en el almacenamiento local del navegador. La pestaña de estadísticas en directo muestra los datos del partido activo en ese dispositivo; no sincroniza estadísticas entre dispositivos.
+
+
+Actualización V3: cada líbero asignado tiene un hueco independiente dentro de la pista y se puede tocar para registrar sus estadísticas. El fundamento Free (balón gratis) tiene estadísticas propias. Al cerrar cada set, la aplicación exige elegir de nuevo los seis jugadores y sus posiciones antes de continuar.
