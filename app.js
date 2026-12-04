@@ -1,113 +1,141 @@
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const KEY='voley_stats_live_v4_data';
-let roster=JSON.parse(localStorage.getItem(KEY+'_roster')||'null')||[
- {id:1,name:'Jugador 1',number:1,role:'player'},{id:2,name:'Jugador 2',number:2,role:'player'},
- {id:3,name:'Jugador 3',number:3,role:'player'},{id:4,name:'Jugador 4',number:4,role:'player'},
- {id:5,name:'Jugador 5',number:5,role:'player'},{id:6,name:'Jugador 6',number:6,role:'player'},
- {id:7,name:'Jugador 7',number:7,role:'player'},{id:8,name:'Jugador 8',number:8,role:'player'}
-];
-let match=null;
-const posNames={1:'Zaguero derecho',2:'Delantero derecho',3:'Delantero centro',4:'Delantero izquierdo',5:'Zaguero izquierdo',6:'Zaguero centro'};
-const order=[1,6,5,4,3,2];
-function persist(){localStorage.setItem(KEY+'_roster',JSON.stringify(roster));if(match)localStorage.setItem(KEY+'_match',JSON.stringify(match));$('#saveState').textContent='Guardado local';}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function rosterSelects(){
- const opts=roster.map(p=>`<option value="${p.id}">#${p.number} ${escapeHtml(p.name)}${p.role==='libero'?' · Líbero':''}</option>`).join('');
- $$('.initial-player').forEach(s=>{let old=s.value;s.innerHTML='<option value="">Elegir jugador</option>'+opts;if(old)s.value=old;});
-}
-function renderRoster(){
- $('#roster').innerHTML=roster.map(p=>`<div class="player-chip"><span><b>#${p.number}</b> ${escapeHtml(p.name)} ${p.role==='libero'?'· Líbero':''}</span><button aria-label="Eliminar" data-del="${p.id}">×</button></div>`).join('');
- $('#roster').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(match)return alert('No puedes editar la plantilla durante un partido.');roster=roster.filter(p=>p.id!=b.dataset.del);renderAll();});
- rosterSelects();
-}
-function renderAll(){renderRoster();persist();}
-$('#addPlayer').onclick=()=>{
- const name=$('#playerName').value.trim(),number=Number($('#playerNumber').value),role=$('#playerRole').value;
- if(!name)return alert('Escribe el nombre del jugador.');
- if(roster.length>=14)return alert('La plantilla admite un máximo de 14 jugadores.');
- if(role==='libero'&&roster.filter(p=>p.role==='libero').length>=2)return alert('Puedes registrar hasta 2 líberos.');
- if(roster.some(p=>p.number===number))return alert('Ese dorsal ya está utilizado.');
- roster.push({id:Date.now(),name,number,role});$('#playerName').value='';$('#playerNumber').value='';renderAll();
+const STORE="voley-stats-live-v3";
+const FUNDAMENTALS={
+ "Saque":["Punto directo","Saque difícil","Positivo","Error"],
+ "Recepción":["Perfecta","Positiva","Negativa","Error"],
+ "Colocación":["Perfecta","Positiva","Forzada","Error"],
+ "Ataque":["Punto directo","Ventaja","Continuidad rival","Error"],
+ "Bloqueo":["Punto directo","Toque positivo","Continuidad","Error"],
+ "Defensa":["Perfecta","Positiva","Difícil","Error"]
 };
-function initialLineup(){
- const lineup={};for(const s of $$('.initial-player')){const p=Number(s.value);const pos=Number(s.dataset.pos);if(!p)return null;if(Object.values(lineup).includes(p))return null;lineup[pos]=p;}return lineup;
+const GOOD=["Punto directo","Saque difícil","Positivo","Perfecta","Positiva","Ventaja","Toque positivo"];
+let db=load(),tab="home",selectedPlayer=null,selectedFund=null,showRatings=false;
+function fresh(){return {teams:[],matches:[]}}
+function load(){try{return JSON.parse(localStorage.getItem(STORE))||fresh()}catch(e){return fresh()}}
+function save(){localStorage.setItem(STORE,JSON.stringify(db))}
+function id(){return Math.random().toString(36).slice(2,10)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function team(idv){return db.teams.find(t=>t.id===idv)}
+function active(){return db.matches.find(m=>m.id===activeMatchId)}
+let activeMatchId=null;
+function notify(msg){let n=document.createElement("div");n.className="toast";n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),1800)}
+function setTab(t){tab=t;document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));render()}
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+function render(){
+ const root=document.getElementById("app");
+ if(tab==="home")root.innerHTML=homeView();
+ if(tab==="teams")root.innerHTML=teamsView();
+ if(tab==="matches")root.innerHTML=matchesView();
+ if(tab==="live")root.innerHTML=liveView();
+ if(tab==="library")root.innerHTML=libraryView();
 }
-$('#startMatch').onclick=()=>{
- if(roster.filter(p=>p.role==='player').length<6)return alert('Necesitas al menos 6 jugadores de campo.');
- const lineup=initialLineup();if(!lineup)return alert('Asigna seis jugadores distintos a las seis posiciones.');
- match={team:$('#teamName').value.trim()||'Mi equipo',opponent:$('#opponentName').value.trim()||'Rival',rotationMode:$('#rotationMode').value,startMode:$('#startMode').value,serving:$('#startMode').value==='serve',lineup,bench:roster.filter(p=>!Object.values(lineup).includes(p.id)&&p.role==='player').map(p=>p.id),set:1,home:0,away:0,homeSets:0,awaySets:0,subUsed:0,events:[],stats:{},history:[],finished:false};
- $('#setupPanel').classList.add('hidden');$('#reportPanel').classList.add('hidden');$('#matchPanel').classList.remove('hidden');renderMatch();persist();
-};
-function player(id){return roster.find(p=>p.id===Number(id));}
-function log(msg){match.events.unshift(`Set ${match.set} · ${match.home}-${match.away}: ${msg}`);renderEvents();}
-function renderCourt(){
- const make=(pos)=>{const p=player(match.lineup[pos]);return `<label><span class="player-card">#${p?.number??'?'} ${escapeHtml(p?.name??'')}</span><small>${posNames[pos]}</small></label>`;};
- $('#frontRow').innerHTML=[4,3,2].map(make).join('');$('#backRow').innerHTML=[5,6,1].map(make).join('');
- $('#serveBadge').textContent=match.serving?'Saque propio':'Saque rival';
- $('#rotationHint').textContent=match.rotationMode==='auto'?'Rotación automática activada: al recuperar el saque, la aplicación rotará una vez.':'Rotación manual activada: pulsa ROTAR cuando tu equipo deba rotar.';
+function homeView(){
+ let ongoing=db.matches.filter(m=>m.status==="live"),done=db.matches.filter(m=>m.status==="done");
+ return `<div class="page-head"><div><div class="eyebrow">CENTRO DE CONTROL</div><h1>Hola, entrenador</h1><p>Prepara tu equipo y analiza cada acción.</p></div><span class="pill yellow">V3 · OFFLINE READY</span></div>
+ <div class="card hero"><div class="eyebrow">VOLEY STATS LIVE</div><h1>El partido, dato a dato.</h1><p>Registra acciones desde el banquillo con dos toques, consulta el rendimiento y conserva tus informes.</p><div class="actions"><button class="btn yellow" onclick="setTab('matches')">＋ Nuevo partido</button><button class="btn secondary" onclick="setTab('live')">Ir al directo →</button></div></div>
+ <div class="metric-grid"><div class="metric"><strong>${db.teams.length}</strong><small>Equipos</small></div><div class="metric"><strong>${db.matches.length}</strong><small>Partidos</small></div><div class="metric"><strong>${done.length}</strong><small>Finalizados</small></div></div>
+ <div class="section-title"><h2>Continuar partido</h2><span class="muted">${ongoing.length} en directo</span></div>
+ ${ongoing.length?ongoing.map(matchCard).join(""):`<div class="card empty"><div class="big">🏐</div><b>No hay partidos en directo</b><p>Crea un partido para comenzar a registrar estadísticas.</p><button class="btn small" onclick="setTab('matches')">Crear partido</button></div>`}
+ <div class="section-title"><h2>Acceso rápido</h2></div><div class="grid2"><button class="card" onclick="setTab('teams')" style="text-align:left"><h3>♟ Equipos</h3><span class="muted">Gestiona plantillas y líberos</span></button><button class="card" onclick="setTab('library')" style="text-align:left"><h3>▤ Biblioteca</h3><span class="muted">Informes y exportaciones</span></button></div>`;
 }
-function renderSubs(){
- const oncourt=Object.values(match.lineup).map(id=>player(id)).filter(Boolean);
- const eligible=roster.filter(p=>p.role==='player');
- $('#subOut').innerHTML=oncourt.map(p=>`<option value="${p.id}">#${p.number} ${escapeHtml(p.name)}</option>`).join('');
- $('#subIn').innerHTML=match.bench.map(id=>player(id)).filter(Boolean).map(p=>`<option value="${p.id}">#${p.number} ${escapeHtml(p.name)}</option>`).join('');
- $('#subCount').textContent=`${Math.max(0,6-match.subUsed)} sustituciones disponibles`;
- $('#makeSub').disabled=match.subUsed>=6||!match.bench.length;
+function teamsView(){
+ return `<div class="page-head"><div><div class="eyebrow">PLANTILLAS</div><h1>Equipos</h1><p>Hasta 14 jugadores por equipo · 1 o 2 líberos.</p></div><button class="btn" onclick="teamForm()">＋ Crear</button></div>
+ ${db.teams.length?db.teams.map(t=>`<div class="card"><div class="list-row"><div class="row-main"><div class="avatar">♟</div><div><strong>${esc(t.name)}</strong><small>${t.players.length} jugadores · ${t.players.filter(p=>p.libero).length} líberos</small></div></div><div class="actions"><button class="btn small secondary" onclick="teamForm('${t.id}')">Editar</button><button class="btn small ghost" onclick="deleteTeam('${t.id}')">×</button></div></div><div class="muted" style="font-size:11px;margin-top:10px">${t.players.map(p=>`#${esc(p.number)} ${esc(p.name)}${p.libero?' · L':''}`).join("　·　")||"Sin jugadores"}</div></div>`).join(""):`<div class="card empty"><div class="big">♟</div><b>Aún no hay equipos</b><p>Crea tu primera plantilla para configurar un partido.</p></div>`}`;
 }
-function renderStats(){
- const ids=Object.values(match.lineup).concat(match.bench);const unique=[...new Set(ids)];
- $('#statPlayer').innerHTML=unique.map(id=>{const p=player(id);return p?`<option value="${id}">#${p.number} ${escapeHtml(p.name)}</option>`:''}).join('');
- const st=match.stats[$('#statPlayer').value]||{ace:0,attack:0,block:0,error:0};
- $('#statsSummary').innerHTML=Object.entries({Aces:st.ace,Ataques:st.attack,Bloqueos:st.block,Errores:st.error}).map(([k,v])=>`<div><strong>${v}</strong><span>${k}</span></div>`).join('');
+function matchesView(){
+ return `<div class="page-head"><div><div class="eyebrow">CALENDARIO Y PARTIDOS</div><h1>Partidos</h1><p>Configura el encuentro y entra en modo directo.</p></div><button class="btn" onclick="matchForm()">＋ Crear</button></div>
+ ${db.matches.filter(m=>m.status!=="done").length?db.matches.filter(m=>m.status!=="done").map(matchCard).join(""):`<div class="card empty"><div class="big">🏐</div><b>Prepara el próximo encuentro</b><p>Selecciona equipo, rival y competición.</p><button class="btn" onclick="matchForm()">Crear partido</button></div>`}
+ <div class="section-title"><h2>Finalizados recientes</h2></div>${db.matches.filter(m=>m.status==="done").slice(-3).reverse().map(matchCard).join("")||`<p class="muted">Todavía no hay partidos finalizados.</p>`}`;
 }
-function renderEvents(){$('#eventLog').innerHTML=match.events.slice(0,30).map(e=>`<li>${escapeHtml(e)}</li>`).join('')||'<li>Sin movimientos todavía.</li>';}
-function renderMatch(){
- $('#matchTitle').textContent=`${match.team} vs ${match.opponent}`;$('#setLabel').textContent=`Set ${match.set}`;
- $('#homeLabel').textContent=match.team.toUpperCase();$('#awayLabel').textContent=match.opponent.toUpperCase();
- $('#homeScore').textContent=match.home;$('#awayScore').textContent=match.away;$('#homeSets').textContent=`${match.homeSets} sets`;$ ('#awaySets').textContent=`${match.awaySets} sets` ;$('#setScore').textContent=`SET ${match.set}`;
- renderCourt();renderSubs();renderStats();renderEvents();
+function matchCard(m){let t=team(m.teamId);return `<div class="card"><div class="list-row"><div><div class="eyebrow">${m.status==="live"?"● EN DIRECTO":"PARTIDO"}</div><strong>${esc(t?.name||"Equipo eliminado")} <span class="muted">vs</span> ${esc(m.opponent)}</strong><small class="muted">${esc(m.date||"")} · ${esc(m.competition||"Amistoso")}</small></div><span class="pill">${m.status==="live"?"SET "+m.currentSet:""+m.sets.length+" sets"}</span></div><div class="actions" style="margin-top:12px"><button class="btn small" onclick="openMatch('${m.id}')">${m.status==="done"?"Ver informe":"Abrir partido"}</button>${m.status==="live"?`<button class="btn small secondary" onclick="openMatch('${m.id}',true)">Directo</button>`:""}</div></div>`}
+function liveView(){
+ let m=active();
+ if(!m||m.status!=="live")return `<div class="page-head"><div><div class="eyebrow">REGISTRO EN TIEMPO REAL</div><h1>Directo</h1><p>Elige un partido activo para comenzar.</p></div></div><div class="card empty"><div class="big">●</div><b>Sin partido activo</b><p>Abre un partido en la sección Partidos.</p><button class="btn" onclick="setTab('matches')">Ver partidos</button></div>`;
+ let t=team(m.teamId),players=t?.players||[];
+ // Compatibilidad con partidos antiguos de V3: usar las posiciones guardadas en la plantilla.
+ if(!Array.isArray(m.lineup)||m.lineup.length!==6){m.lineup=[1,2,3,4,5,6].map(pos=>(players.find(x=>x.position===pos&&!x.libero)||players.filter(x=>!x.libero)[pos-1])?.id).filter(Boolean);m.rotationMode=m.rotationMode||"manual";m.serving=typeof m.serving==="boolean"?m.serving:false;m.substitutions=m.substitutions||[];m.subCount=m.subCount||0;save()}
+ let p=players.find(x=>x.id===selectedPlayer);
+ let slots=[1,2,3,4,5,6].map(pos=>{let pl=players.find(x=>x.id===m.lineup[pos-1]);return `<button class="player-slot ${selectedPlayer===pl?.id?'selected':''}" onclick="selectPlayer('${pl?.id||""}')" ${pl?"":"disabled"}><span class="number">${pl?`#${esc(pl.number)}`:pos}</span><small>${pl?esc(pl.name):"Sin jugador"}</small></button>`}).join("");
+ let subCount=(m.substitutions||[]).filter(x=>x.set===m.currentSet).length;
+ return `<div class="page-head"><div><div class="eyebrow">SET ${m.currentSet} · EN DIRECTO</div><h1>${esc(t?.name||"Equipo")} <span class="muted">vs</span> ${esc(m.opponent)}</h1><p>${esc(m.competition||"Partido")} · ${m.actions.length} acciones registradas</p></div><button class="btn small secondary" onclick="finishMatch('${m.id}')">Finalizar</button></div>
+ <div class="card"><div class="scoreboard"><div class="score-side"><div class="teamname">${esc(t?.name||"MI EQUIPO")}</div><div class="score">${m.score.us}</div><div class="score-controls"><button onclick="score('us',-1)">−</button><button onclick="score('us',1)">+</button></div></div><div class="score-side"><div class="teamname">${esc(m.opponent)}</div><div class="score">${m.score.them}</div><div class="score-controls"><button onclick="score('them',-1)">−</button><button onclick="score('them',1)">+</button></div></div></div><div class="actions" style="justify-content:space-between;margin-top:13px"><span class="pill yellow">SET ${m.currentSet}</span><button class="btn small secondary" onclick="finishSet('${m.id}')">Finalizar set ✓</button></div><div class="match-config-strip"><span>🏐 ${m.serving?"Mi equipo saca":"Mi equipo recibe"}</span><span>Rotación ${m.rotationMode==="auto"?"automática":"manual"}</span></div></div>
+ <div class="card"><div class="section-title" style="margin-top:0"><h2>Pista · Rotación actual</h2><span class="muted">Toca un jugador</span></div><div class="court"><div class="court-grid">${slots}</div><div class="court-caption">RED / CAMPO RIVAL</div></div><div class="actions"><button class="btn small secondary" onclick="rotateLineup('${m.id}')">↻ Rotar posiciones</button><button class="btn small secondary" onclick="substituteForm('${m.id}')">⇄ Cambios (${subCount}/6)</button></div><div class="hint" style="text-align:center;font-size:11px">Rotación automática: al ganar el punto cuando recibías. En modo manual, usa «Rotar posiciones».</div></div>
+ <div class="card"><div class="section-title" style="margin-top:0"><h2>${p?`#${esc(p.number)} ${esc(p.name)}`:"Selecciona un jugador"}</h2>${p?`<button class="btn small ghost" onclick="selectedPlayer=null;selectedFund=null;render()">Cambiar</button>`:""}</div>
+ ${p?(!selectedFund?`<p class="muted" style="font-size:12px">Selecciona el fundamento para registrar una acción.</p><div class="fund-grid">${Object.keys(FUNDAMENTALS).map(f=>`<button class="fund-btn" onclick="chooseFund('${f}')">${fundIcon(f)}<br>${f}</button>`).join("")}</div>`:`<div class="list-row"><strong>${selectedFund}</strong><button class="btn small ghost" onclick="selectedFund=null;render()">← Fundamentos</button></div><div class="rating-list">${FUNDAMENTALS[selectedFund].map(v=>`<button class="rating-btn ${v==="Error"?"error":GOOD.includes(v)?"good":""}" onclick="recordAction('${selectedFund}','${v}')">${v}</button>`).join("")}</div>`):`<p class="muted">Pulsa sobre uno de los seis jugadores de la pista.</p>`}</div>
+ <div class="card"><div class="section-title" style="margin-top:0"><h3>Últimas acciones</h3><span class="pill">${m.actions.length} total</span></div><div class="action-feed">${m.actions.slice(-8).reverse().map(a=>{let pl=players.find(x=>x.id===a.playerId);return `<div class="feed-item"><span><b>#${esc(pl?.number||"?")} ${esc(pl?.name||"Jugador")}</b> · ${esc(a.fund)}</span><span class="${a.rating==="Error"?"":"muted"}">${esc(a.rating)}</span></div>`}).join("")||`<p class="muted">Las acciones registradas aparecerán aquí.</p>`}</div></div>`;
 }
-function rotate(reason='Rotación manual'){
- const old={...match.lineup};match.lineup[1]=old[2];match.lineup[6]=old[1];match.lineup[5]=old[6];match.lineup[4]=old[5];match.lineup[3]=old[4];match.lineup[2]=old[3];
- log(reason);renderMatch();persist();
+function rotateLineup(mid){
+ let m=db.matches.find(x=>x.id===mid);if(!m)return;
+ m.lineup=[m.lineup[5],m.lineup[0],m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4]];
+ save();render();notify("Rotación realizada");
 }
-$('#rotateBtn').onclick=()=>rotate('Rotación manual');
-$('#toggleServe').onclick=()=>{
- const was=match.serving;match.serving=!match.serving;
- if(!was&&match.serving&&match.rotationMode==='auto')rotate('Rotación automática al recuperar el saque');
- else{log(match.serving?'Mi equipo obtiene el saque':'El rival obtiene el saque');renderMatch();persist();}
-};
-function point(side){
- const previous={home:match.home,away:match.away,serving:match.serving};
- if(side==='home')match.home++;else match.away++;
- // Possession is toggled when point winner differs from current serving team.
- const winnerServing=side==='home';
- if(winnerServing!==match.serving){const old=match.serving;match.serving=winnerServing;if(!old&&winnerServing&&match.rotationMode==='auto')rotate('Rotación automática al recuperar el saque');}
- match.history.push({previous,side});renderMatch();persist();
+function substituteForm(mid){
+ let m=db.matches.find(x=>x.id===mid),t=team(m?.teamId);if(!m||!t)return;
+ let used=new Set(m.lineup),bench=t.players.filter(p=>!p.libero&&!used.has(p.id));
+ let onCourt=m.lineup.map((pid,i)=>{let p=t.players.find(x=>x.id===pid);return `<option value="${i}">Posición ${i+1}: #${esc(p?.number||"")} ${esc(p?.name||"")}</option>`}).join("");
+ modal(`<div class="modal-head"><h2>Cambio de jugador</h2><button class="close" onclick="closeModal()">×</button></div><p class="muted">Cambios registrados en este set: ${(m.substitutions||[]).filter(x=>x.set===m.currentSet).length}/6.</p><form id="sub-form"><div class="field"><label>Sale de la pista</label><select name="slot">${onCourt}</select></div><div class="field"><label>Entra desde el banquillo</label><select name="player">${bench.map(p=>`<option value="${p.id}">#${esc(p.number)} ${esc(p.name)}</option>`).join("")}</select></div><button class="btn full" ${!bench.length?"disabled":""}>Confirmar cambio</button></form>`);
+ document.getElementById("sub-form").onsubmit=e=>{e.preventDefault();let slot=Number(e.target.slot.value),incoming=e.target.player.value;if((m.substitutions||[]).filter(x=>x.set===m.currentSet).length>=6)return notify("Límite de seis cambios alcanzado en este set");if(!incoming||m.lineup.includes(incoming))return notify("Selecciona un suplente válido");let outgoing=m.lineup[slot];m.lineup[slot]=incoming;m.substitutions=m.substitutions||[];m.substitutions.push({set:m.currentSet,position:slot+1,outgoing,incoming,at:new Date().toISOString()});save();closeModal();selectedPlayer=null;render();notify("Cambio realizado")};
 }
-$('#homePlus').onclick=()=>point('home');$('#awayPlus').onclick=()=>point('away');
-$('#undoPoint').onclick=()=>{const h=match.history.pop();if(!h)return;match.home=h.previous.home;match.away=h.previous.away;match.serving=h.previous.serving;renderMatch();persist();};
-$('#makeSub').onclick=()=>{
- const out=Number($('#subOut').value),into=Number($('#subIn').value);if(!out||!into)return alert('Selecciona quién sale y quién entra.');
- const pos=Number(Object.keys(match.lineup).find(k=>match.lineup[k]===out));if(!pos)return;
- const incoming=player(into),outgoing=player(out);
- if(!incoming||incoming.role==='libero')return alert('Los líberos se gestionan por separado; selecciona un jugador de campo.');
- match.lineup[pos]=into;match.bench=match.bench.filter(id=>id!==into);match.bench.push(out);match.subUsed++;
- log(`Sustitución en posición ${pos}: sale #${outgoing.number} ${outgoing.name}, entra #${incoming.number} ${incoming.name}`);
- renderMatch();persist();
-};
-$$('.stat-btn').forEach(b=>b.onclick=()=>{const id=$('#statPlayer').value;if(!id)return;match.stats[id]??={ace:0,attack:0,block:0,error:0};match.stats[id][b.dataset.stat]++;renderStats();persist();});
-$('#statPlayer').onchange=renderStats;
-$('#nextSet').onclick=()=>{
- if(!confirm(`¿Cerrar el set ${match.set} y comenzar el siguiente?`))return;
- if(match.home>=25&&match.home-match.away>=2)match.homeSets++;else if(match.away>=25&&match.away-match.home>=2)match.awaySets++;
- match.set++;match.home=0;match.away=0;match.subUsed=0;match.history=[];match.events.unshift(`Comienza el set ${match.set}`);renderMatch();persist();
-};
-$('#finishMatch').onclick=()=>finish();
-function finish(){match.finished=true;$('#matchPanel').classList.add('hidden');$('#reportPanel').classList.remove('hidden');$('#finalReport').innerHTML=`<h2>${escapeHtml(match.team)} ${match.homeSets} — ${match.awaySets} ${escapeHtml(match.opponent)}</h2><p class="muted">Partido finalizado en el set ${match.set}. La plantilla y las estadísticas permanecen guardadas en este dispositivo.</p><h3>Movimientos registrados</h3><ol>${match.events.map(e=>`<li>${escapeHtml(e)}</li>`).join('')}</ol>`;localStorage.setItem(KEY+'_last',JSON.stringify(match));localStorage.removeItem(KEY+'_match');}
-$('#backSetup').onclick=()=>{if(confirm('¿Volver a la configuración? El partido en curso se conservará en este dispositivo.')){match=null;$('#matchPanel').classList.add('hidden');$('#setupPanel').classList.remove('hidden');}};
-$('#newMatch').onclick=()=>{match=null;$('#reportPanel').classList.add('hidden');$('#setupPanel').classList.remove('hidden');};
-const saved=localStorage.getItem(KEY+'_match');
-if(saved){try{match=JSON.parse(saved);if(match&&!match.finished){$('#setupPanel').classList.add('hidden');$('#matchPanel').classList.remove('hidden');renderMatch();}}catch(e){}}
-renderAll();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function fundIcon(f){return {"Saque":"↗","Recepción":"◉","Colocación":"✣","Ataque":"⚡","Bloqueo":"▥","Defensa":"◆"}[f]||"•"}
+function libraryView(){
+ let done=db.matches.filter(m=>m.status==="done").slice().reverse();
+ return `<div class="page-head"><div><div class="eyebrow">HISTÓRICO</div><h1>Biblioteca</h1><p>Informes guardados localmente en este dispositivo.</p></div></div>
+ ${done.length?done.map(m=>{let t=team(m.teamId);return `<div class="card"><div class="list-row"><div><strong>${esc(t?.name||"Equipo")} vs ${esc(m.opponent)}</strong><small>${esc(m.date||"")} · ${esc(m.competition||"")}</small></div><span class="pill yellow">${m.sets.length} sets</span></div><div class="muted" style="font-size:12px;margin:8px 0">${m.sets.map((s,i)=>`S${i+1}: ${s.us}-${s.them}`).join("　·　")}</div><div class="actions"><button class="btn small" onclick="report('${m.id}')">Ver informe</button><button class="btn small secondary" onclick="exportCSV('${m.id}')">Exportar CSV</button></div></div>`}).join(""):`<div class="card empty"><div class="big">▤</div><b>Tu biblioteca está vacía</b><p>Los partidos finalizados se guardarán aquí automáticamente.</p></div>`}
+ <div class="card"><h3>Datos y privacidad</h3><p class="muted" style="font-size:12px">Los datos se guardan en el almacenamiento local del navegador. No se envían a ningún servidor. Usa Exportar CSV para crear una copia externa.</p><button class="btn small ghost" onclick="backupJSON()">Descargar copia completa (JSON)</button></div>`;
+}
+function teamForm(teamId){
+ let t=teamId?team(teamId):{name:"",players:[]};
+ modal(`<div class="modal-head"><h2>${teamId?"Editar equipo":"Nuevo equipo"}</h2><button class="close" onclick="closeModal()">×</button></div><form id="team-form"><div class="field"><label>Nombre del equipo</label><input name="name" required maxlength="45" value="${esc(t.name)}" placeholder="Ej. Senior femenino"></div><div class="section-title"><h3>Plantilla (máximo 14)</h3><button type="button" class="btn small secondary" onclick="addPlayerRow()">＋ Jugador</button></div><div id="player-rows">${t.players.map(playerRow).join("")}</div><p class="hint" style="font-size:11px">Marca uno o dos jugadores como líbero. La posición de pista es opcional; se usa el orden de plantilla si no se asigna.</p><button class="btn full" type="submit">Guardar equipo</button></form>`);
+ document.getElementById("team-form").onsubmit=e=>{e.preventDefault();let rows=[...document.querySelectorAll(".player-row")].map(r=>({id:r.dataset.id||id(),name:r.querySelector('[name="pname"]').value.trim(),number:r.querySelector('[name="number"]').value.trim(),libero:r.querySelector('[name="libero"]').checked,position:Number(r.querySelector('[name="position"]').value)||null})).filter(p=>p.name);
+ if(rows.length>14)return notify("Máximo 14 jugadores");if(rows.filter(p=>p.libero).length>2)return notify("Máximo dos líberos");if(new Set(rows.map(p=>p.number)).size!==rows.length)return notify("No repitas dorsales");
+ if(teamId){t.name=e.target.name.value.trim();t.players=rows}else db.teams.push({id:id(),name:e.target.name.value.trim(),players:rows});save();closeModal();render();notify("Equipo guardado");};
+}
+function playerRow(p={}){return `<div class="player-row" data-id="${p.id||""}" style="display:grid;grid-template-columns:1fr 58px 62px 30px;gap:6px;align-items:center;margin:7px 0"><input name="pname" aria-label="Nombre" placeholder="Nombre" value="${esc(p.name||"")}" style="min-width:0;background:#091a31;border:1px solid #355170;color:white;border-radius:8px;padding:9px"><input name="number" aria-label="Dorsal" placeholder="#" value="${esc(p.number||"")}" style="width:58px;background:#091a31;border:1px solid #355170;color:white;border-radius:8px;padding:9px"><select name="position" aria-label="Posición" style="width:62px;background:#091a31;color:white;border:1px solid #355170;border-radius:8px;padding:8px"><option value="">Pos.</option>${[1,2,3,4,5,6].map(n=>`<option ${p.position===n?"selected":""}>${n}</option>`).join("")}</select><button type="button" class="close" style="width:30px;height:34px" onclick="this.parentElement.remove()">×</button><label style="grid-column:1/-1;font-size:11px;color:#a8bdd5"><input type="checkbox" name="libero" ${p.libero?"checked":""}> Líbero</label></div>`}
+function addPlayerRow(){let c=document.getElementById("player-rows");if(c.querySelectorAll(".player-row").length>=14)return notify("Máximo 14 jugadores");c.insertAdjacentHTML("beforeend",playerRow())}
+function startingChoices(teamId){
+ let t=team(teamId),players=t?.players||[];
+ return [1,2,3,4,5,6].map(pos=>`<div class="field"><label>Posición ${pos} · ${({1:"Zaguero derecha",2:"Delantero derecha",3:"Delantero centro",4:"Delantero izquierda",5:"Zaguero izquierda",6:"Zaguero centro"})[pos]}</label><select name="start${pos}" required><option value="">Elige jugador</option>${players.filter(p=>!p.libero).map(p=>`<option value="${p.id}">#${esc(p.number)} ${esc(p.name)}</option>`).join("")}</select></div>`).join("");
+}
+function matchForm(){
+ if(!db.teams.length)return notify("Primero crea un equipo");
+ let first=db.teams[0];
+ modal(`<div class="modal-head"><h2>Nuevo partido</h2><button class="close" onclick="closeModal()">×</button></div><form id="match-form"><div class="field"><label>Mi equipo</label><select name="team" id="match-team" required>${db.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div><div class="field"><label>Rival</label><input name="opponent" required placeholder="Nombre del rival"></div><div class="field"><label>Fecha</label><input name="date" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div class="field"><label>Competición</label><input name="competition" placeholder="Liga, torneo, amistoso..."></div><div class="section-title"><h3>Seis titulares y posiciones</h3></div><div id="starting-players">${startingChoices(first.id)}</div><div class="field"><label>Rotación durante el partido</label><select name="rotation"><option value="auto">Automática</option><option value="manual">Manual</option></select></div><div class="field"><label>Inicio del partido</label><select name="serve"><option value="true">Mi equipo empieza sacando</option><option value="false">Mi equipo empieza recibiendo</option></select></div><button class="btn full">Crear y abrir partido</button></form>`);
+ let form=document.getElementById("match-form");
+ form.querySelector("#match-team").onchange=e=>{document.getElementById("starting-players").innerHTML=startingChoices(e.target.value)};
+ form.onsubmit=e=>{
+  e.preventDefault();let f=e.target,t=team(f.team.value),lineup=[1,2,3,4,5,6].map(pos=>f["start"+pos].value);
+  if(lineup.some(x=>!x)||new Set(lineup).size!==6)return notify("Selecciona seis jugadores diferentes");
+  let m={id:id(),teamId:f.team.value,opponent:f.opponent.value.trim(),date:f.date.value,competition:f.competition.value.trim(),status:"live",currentSet:1,score:{us:0,them:0},sets:[],actions:[],lineup,rotationMode:f.rotation.value,serving:f.serve.value==="true",substitutions:[],subCount:0,created:new Date().toISOString()};
+  db.matches.push(m);save();closeModal();openMatch(m.id,true);notify("Partido creado");
+ };
+}
+function openMatch(mid,goLive=false){activeMatchId=mid;let m=db.matches.find(x=>x.id===mid);if(m?.status==="done"){report(mid);return}selectedPlayer=null;selectedFund=null;setTab(goLive?"live":"live")}
+function selectPlayer(pid){if(!pid)return notify("Asigna jugadores a las seis posiciones");selectedPlayer=pid;selectedFund=null;render()}
+function chooseFund(f){selectedFund=f;render()}
+function recordAction(f,r){let m=active();if(!m||!selectedPlayer)return;let a={id:id(),playerId:selectedPlayer,fund:f,rating:r,set:m.currentSet,at:new Date().toISOString()};m.actions.push(a);save();selectedFund=null;render();notify("Acción guardada")}
+function score(side,delta){
+ let m=active();if(!m)return;
+ if(delta<0){m.score[side]=Math.max(0,m.score[side]+delta);save();render();return}
+ m.score[side]++;
+ if(side==="us"){
+  if(!m.serving&&m.rotationMode==="auto")m.lineup=[m.lineup[5],m.lineup[0],m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4]];
+  m.serving=true;
+ }else m.serving=false;
+ save();render();
+}
+function finishSet(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;if(!confirm(`¿Finalizar el set ${m.currentSet} con resultado ${m.score.us}-${m.score.them}?`))return;m.sets.push({number:m.currentSet,us:m.score.us,them:m.score.them,actions:m.actions.filter(a=>a.set===m.currentSet).length});m.currentSet++;m.score={us:0,them:0};save();selectedFund=null;render();setTimeout(()=>reportSet(mid,m.currentSet-1),100)}
+function finishMatch(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;if(!confirm("¿Finalizar el partido y guardarlo en la biblioteca?"))return;if(m.score.us||m.score.them||m.actions.some(a=>a.set===m.currentSet))m.sets.push({number:m.currentSet,us:m.score.us,them:m.score.them,actions:m.actions.filter(a=>a.set===m.currentSet).length});m.status="done";m.finished=new Date().toISOString();save();activeMatchId=null;selectedPlayer=null;setTab("library");report(mid)}
+function statsFor(m){let t=team(m.teamId),players=t?.players||[];let total=m.actions.length,errors=m.actions.filter(a=>a.rating==="Error").length,positive=m.actions.filter(a=>GOOD.includes(a.rating)).length;let byFund=Object.keys(FUNDAMENTALS).map(f=>({name:f,count:m.actions.filter(a=>a.fund===f).length,good:m.actions.filter(a=>a.fund===f&&GOOD.includes(a.rating)).length,error:m.actions.filter(a=>a.fund===f&&a.rating==="Error").length}));let byPlayer=players.map(p=>({player:p,count:m.actions.filter(a=>a.playerId===p.id).length,good:m.actions.filter(a=>a.playerId===p.id&&GOOD.includes(a.rating)).length,error:m.actions.filter(a=>a.playerId===p.id&&a.rating==="Error").length}));return {total,errors,positive,byFund,byPlayer}}
+function bars(data,key="count",max=null){let mx=max||Math.max(1,...data.map(x=>x[key]));return data.map(x=>`<div class="bar-row"><span>${esc(x.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${x[key]/mx*100}%"></div></div><b>${x[key]}</b></div>`).join("")}
+function reportSet(mid,setNo){let m=db.matches.find(x=>x.id===mid);if(!m)return;let acts=m.actions.filter(a=>a.set===setNo);let tmp={...m,actions:acts};let s=statsFor(tmp);modal(`<div class="modal-head"><div><div class="eyebrow">RESUMEN DE SET</div><h2>Set ${setNo}</h2></div><button class="close" onclick="closeModal()">×</button></div><div class="metric-grid"><div class="metric"><strong>${s.total}</strong><small>Acciones</small></div><div class="metric"><strong>${s.positive}</strong><small>Positivas*</small></div><div class="metric"><strong>${s.errors}</strong><small>Errores</small></div></div><div class="section-title"><h3>Acciones por fundamento</h3></div>${bars(s.byFund)}<p class="hint" style="font-size:10px">* Positivas según la clasificación inicial de valoraciones.</p><button class="btn full" onclick="closeModal()">Continuar partido</button>`)}
+function report(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;let s=statsFor(m),t=team(m.teamId);modal(`<div class="modal-head"><div><div class="eyebrow">INFORME FINAL</div><h2>${esc(t?.name||"Equipo")} vs ${esc(m.opponent)}</h2></div><button class="close" onclick="closeModal()">×</button></div><div class="metric-grid"><div class="metric"><strong>${s.total}</strong><small>Acciones</small></div><div class="metric"><strong>${s.positive}</strong><small>Positivas*</small></div><div class="metric"><strong>${s.errors}</strong><small>Errores</small></div></div><div class="section-title"><h3>Resultados por sets</h3></div><div class="card">${m.sets.map(x=>`<div class="list-row"><b>Set ${x.number}</b><strong>${x.us} — ${x.them}</strong></div>`).join("")||"Sin sets cerrados"}</div><div class="section-title"><h3>Rendimiento por fundamento</h3></div>${bars(s.byFund)}<div class="section-title"><h3>Estadísticas individuales</h3></div>${s.byPlayer.map(x=>`<div class="list-row"><div><b>#${esc(x.player.number)} ${esc(x.player.name)}</b><small class="muted">${x.count} acciones · ${x.good} positivas · ${x.error} errores</small></div><span class="pill">${x.count}</span></div>`).join("")}<div class="section-title"><h3>Comparativa de acciones por jugador</h3></div>${bars(s.byPlayer.map(x=>({name:x.player.name,count:x.count})))}<div class="section-title"><h3>Cambios realizados</h3></div>${(m.substitutions||[]).map(x=>{let a=players.find(p=>p.id===x.outgoing),b=players.find(p=>p.id===x.incoming);return `<div class="list-row"><span>Set ${x.set} · Pos. ${x.position}</span><small>#${esc(a?.number||"")} ${esc(a?.name||"")} → #${esc(b?.number||"")} ${esc(b?.name||"")}</small></div>`}).join("")||`<p class="muted">No hay cambios registrados.</p>`}<p class="hint" style="font-size:10px">* Positivas calculadas con la lista inicial de valoraciones; son indicadores técnicos y no equivalen a puntos de marcador.</p><div class="actions"><button class="btn full" onclick="exportCSV('${m.id}')">Exportar CSV</button></div>`)}
+function exportCSV(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;let t=team(m.teamId),players=t?.players||[];let rows=[["Partido",`${t?.name||""} vs ${m.opponent}`],["Fecha",m.date],["Competición",m.competition],[],["Set","Marcador propio","Marcador rival"],...m.sets.map(s=>[s.number,s.us,s.them]),[],["Set","Jugador","Dorsal","Fundamento","Valoración","Fecha/hora"],...m.actions.map(a=>{let p=players.find(x=>x.id===a.playerId);return [a.set,p?.name||"",p?.number||"",a.fund,a.rating,a.at]}),[],["Cambios","Set","Posición","Sale","Entra"],...(m.substitutions||[]).map(x=>[x.set,x.position,players.find(p=>p.id===x.outgoing)?.name||"",players.find(p=>p.id===x.incoming)?.name||""])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");download(`voley-${slug(m.opponent)}-${m.date||"partido"}.csv`,"\ufeff"+csv,"text/csv;charset=utf-8");}
+function backupJSON(){download("voley-stats-backup.json",JSON.stringify(db,null,2),"application/json")}
+function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function download(name,data,type){let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+function deleteTeam(tid){let t=team(tid);if(!confirm(`¿Eliminar ${t.name}? Los partidos guardados conservarán sus estadísticas, pero no la ficha del equipo.`))return;db.teams=db.teams.filter(x=>x.id!==tid);save();render()}
+function modal(html){document.getElementById("modal-root").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`}
+function closeModal(){document.getElementById("modal-root").innerHTML=""}
+function updateConnection(){let el=document.getElementById("connection");el.textContent=navigator.onLine?"● ONLINE":"● OFFLINE";el.style.color=navigator.onLine?"#32c995":"#ffd447"}
+window.addEventListener("online",updateConnection);window.addEventListener("offline",updateConnection);
+if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+updateConnection();render();

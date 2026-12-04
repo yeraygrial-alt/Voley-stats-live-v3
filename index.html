@@ -2,115 +2,29 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071426">
-  <meta name="description" content="Estadísticas y gestión de partidos de voleibol">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08172d">
+  <meta name="description" content="Estadísticas de voleibol en directo, sin conexión.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <title>VOLEY STATS LIVE V4</title>
+  <title>VOLEY STATS LIVE</title>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="ball">🏐</span><div><strong>VOLEY STATS LIVE</strong><small>VERSIÓN 4 · CONTROL DE PARTIDO</small></div></div>
-  <span id="saveState" class="save-state">Guardado local</span>
-</header>
-<main>
-  <section class="panel" id="setupPanel">
-    <div class="section-head"><div><p class="eyebrow">PREPARACIÓN</p><h1>Configurar partido</h1></div><span class="tag">ANTES DE EMPEZAR</span></div>
-    <div class="form-grid">
-      <label>Equipo propio<input id="teamName" value="Mi equipo" maxlength="32"></label>
-      <label>Rival<input id="opponentName" value="Rival" maxlength="32"></label>
-      <label>Rotación<select id="rotationMode"><option value="auto">Automática al recuperar el saque</option><option value="manual">Manual con botón ROTAR</option></select></label>
-      <label>Inicio del partido<select id="startMode"><option value="serve">Mi equipo empieza con saque</option><option value="receive">Mi equipo empieza con recepción</option></select></label>
-    </div>
-    <div class="notice">La elección de saque o recepción determina quién comienza sirviendo. La rotación automática solo se ejecuta cuando tu equipo pasa de recepción a saque.</div>
-    <h2>Seis titulares y rotación inicial</h2>
-    <p class="muted">Asigna un jugador distinto a cada posición. La posición 1 es zaguero derecho y el orden de rotación es 1 → 6 → 5 → 4 → 3 → 2 → 1.</p>
-    <div class="court" id="initialCourt">
-      <div class="court-row front">
-        <label>4 · Delantero izq.<select class="initial-player" data-pos="4"></select></label>
-        <label>3 · Delantero centro<select class="initial-player" data-pos="3"></select></label>
-        <label>2 · Delantero der.<select class="initial-player" data-pos="2"></select></label>
-      </div>
-      <div class="court-row back">
-        <label>5 · Zaguero izq.<select class="initial-player" data-pos="5"></select></label>
-        <label>6 · Zaguero centro<select class="initial-player" data-pos="6"></select></label>
-        <label>1 · Zaguero der.<select class="initial-player" data-pos="1"></select></label>
-      </div>
-    </div>
-    <div class="roster-head"><h2>Plantilla</h2><span class="muted">Máximo 14 jugadores · hasta 2 líberos</span></div>
-    <div class="add-player">
-      <input id="playerName" placeholder="Nombre del jugador" maxlength="32">
-      <input id="playerNumber" type="number" min="0" max="99" placeholder="Nº" inputmode="numeric">
-      <select id="playerRole"><option value="player">Jugador</option><option value="libero">Líbero</option></select>
-      <button id="addPlayer" class="btn secondary">Añadir</button>
-    </div>
-    <div id="roster" class="roster"></div>
-    <button id="startMatch" class="btn primary wide">EMPEZAR PARTIDO</button>
-  </section>
-
-  <section id="matchPanel" class="hidden">
-    <div class="match-heading">
-      <div><p class="eyebrow">PARTIDO EN DIRECTO</p><h1 id="matchTitle">Mi equipo vs Rival</h1><p id="setLabel" class="muted">Set 1</p></div>
-      <button id="backSetup" class="btn secondary">Configurar</button>
-    </div>
-    <div class="scoreboard">
-      <div><span id="homeLabel">MI EQUIPO</span><strong id="homeScore">0</strong><small id="homeSets">0 sets</small></div>
-      <div class="score-mid"><span id="setScore">SET 1</span><b>:</b><span id="awaySets">0 sets</span></div>
-      <div><span id="awayLabel">RIVAL</span><strong id="awayScore">0</strong><small>&nbsp;</small></div>
-    </div>
-    <div class="score-actions">
-      <button class="btn primary" id="homePlus">+ Mi punto</button>
-      <button class="btn danger" id="awayPlus">+ Punto rival</button>
-      <button class="btn secondary" id="undoPoint">Deshacer punto</button>
-    </div>
-    <div class="panel inner">
-      <div class="section-head"><div><p class="eyebrow">PISTA</p><h2>Rotación actual</h2></div><span id="serveBadge" class="tag">Saque propio</span></div>
-      <div class="court live-court">
-        <div class="court-row front" id="frontRow"></div>
-        <div class="court-row back" id="backRow"></div>
-      </div>
-      <div class="rotation-actions">
-        <button id="rotateBtn" class="btn primary">↻ ROTAR</button>
-        <button id="toggleServe" class="btn secondary">Cambiar posesión de saque</button>
-      </div>
-      <p id="rotationHint" class="muted small"></p>
-    </div>
-    <div class="panel inner">
-      <div class="section-head"><div><p class="eyebrow">SUSTITUCIONES</p><h2>Cambios durante el partido</h2></div><span class="tag" id="subCount">6 cambios disponibles</span></div>
-      <div class="sub-grid">
-        <label>Jugador que sale<select id="subOut"></select></label>
-        <label>Jugador que entra<select id="subIn"></select></label>
-      </div>
-      <button id="makeSub" class="btn secondary wide">Registrar sustitución</button>
-      <p class="muted small">Control básico por set: máximo 6 sustituciones reglamentarias. Los líberos se gestionan por separado y no consumen estas sustituciones.</p>
-      <h3>Historial de cambios y rotaciones</h3>
-      <ol id="eventLog" class="event-log"></ol>
-    </div>
-    <div class="panel inner">
-      <div class="section-head"><div><p class="eyebrow">ESTADÍSTICAS RÁPIDAS</p><h2>Acciones del jugador</h2></div></div>
-      <label>Jugador<select id="statPlayer"></select></label>
-      <div class="stat-actions">
-        <button class="stat-btn" data-stat="ace">Ace <b>+1</b></button>
-        <button class="stat-btn" data-stat="attack">Ataque punto <b>+1</b></button>
-        <button class="stat-btn" data-stat="block">Bloqueo punto <b>+1</b></button>
-        <button class="stat-btn" data-stat="error">Error <b>+1</b></button>
-      </div>
-      <div id="statsSummary" class="stats-summary"></div>
-    </div>
-    <div class="score-actions bottom-actions">
-      <button id="nextSet" class="btn primary">Finalizar set / Siguiente set</button>
-      <button id="finishMatch" class="btn danger">Finalizar partido</button>
-    </div>
-  </section>
-  <section class="panel hidden" id="reportPanel">
-    <div class="section-head"><div><p class="eyebrow">RESUMEN</p><h1>Partido finalizado</h1></div></div>
-    <div id="finalReport"></div>
-    <button id="newMatch" class="btn primary wide">Nuevo partido</button>
-  </section>
-</main>
-<footer>VOLEY STATS LIVE V4 · Los datos se guardan en este dispositivo.</footer>
-<script src="app.js"></script>
+  <header class="topbar">
+    <div class="brand-mark">V<span>•</span></div>
+    <div><div class="brand">VOLEY STATS <b>LIVE</b></div><div class="subbrand">MATCH ANALYTICS · V3 + V4</div></div>
+    <span id="connection" class="connection">● ONLINE</span>
+  </header>
+  <main id="app" class="app-main" aria-live="polite"></main>
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button data-tab="home" class="nav-item active"><span>⌂</span>Inicio</button>
+    <button data-tab="teams" class="nav-item"><span>♟</span>Equipos</button>
+    <button data-tab="matches" class="nav-item"><span>▣</span>Partidos</button>
+    <button data-tab="live" class="nav-item"><span>●</span>Directo</button>
+    <button data-tab="library" class="nav-item"><span>▤</span>Biblioteca</button>
+  </nav>
+  <div id="modal-root"></div>
+  <script src="app.js"></script>
 </body>
 </html>
