@@ -24,3 +24,7 @@ h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:18px;margin:0
 
 .libero-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.libero-slot{display:flex;flex-direction:column;gap:7px;padding:12px;background:#0b1c34;border:1px dashed #9b853d;border-radius:12px;min-width:0}.libero-slot span{font-size:10px;font-weight:900;color:#ffe08a;letter-spacing:.7px}.libero-slot select{min-width:0;width:100%;background:#091a31;border:1px solid #806c36;color:var(--white);border-radius:8px;padding:9px;font-size:12px}
 .bottom-nav{overflow-x:auto;justify-content:space-between}.nav-item{flex:1 0 0;min-width:0;padding:0 2px;font-size:9px}.nav-item span{font-size:18px}@media(max-width:390px){.nav-item{font-size:8px}.nav-item span{font-size:17px}}
+
+.libero-pick{width:100%;border:1px solid #806c36;background:#173453;color:var(--white);border-radius:8px;padding:10px 8px;font-size:11px;font-weight:800;text-align:center}
+.libero-pick.selected{outline:3px solid var(--yellow);background:#284e67}
+.libero-slot small{font-size:10px;line-height:1.35}
