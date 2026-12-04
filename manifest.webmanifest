@@ -1,13 +1,10 @@
 {
-  "name": "VOLEY STATS LIVE",
+  "name": "VOLEY STATS LIVE V4",
   "short_name": "Voley Stats",
-  "description": "Estadísticas de voleibol en directo y sin conexión",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#08172d",
-  "theme_color": "#08172d",
+  "background_color": "#061222",
+  "theme_color": "#071426",
   "icons": [
     {
       "src": "assets/icon.svg",
