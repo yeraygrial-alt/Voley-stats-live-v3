@@ -1,6 +1,6 @@
 {
-  "name": "VOLEY STATS LIVE",
-  "short_name": "Voley Stats",
+  "name": "CYLSTATS",
+  "short_name": "CYLSTATS",
   "description": "Estadísticas de voleibol en directo y sin conexión",
   "start_url": "./",
   "scope": "./",
