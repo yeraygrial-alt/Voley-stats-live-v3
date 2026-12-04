@@ -30,3 +30,73 @@ h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:18px;margin:0
 .libero-slot small{font-size:10px;line-height:1.35}
 
 .court-liberos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 3px;position:relative;z-index:2}.court-libero{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 5px;border:2px dashed #ffe08a;border-radius:11px;background:#594b24;color:#fff4c4}.court-libero span{font-size:9px;font-weight:900;letter-spacing:1px;color:#ffe08a}.court-libero b{font-size:11px;overflow-wrap:anywhere}.court-libero small{font-size:9px;color:#f5dca0}.court-libero:disabled{opacity:.75}.court-libero.selected{outline:4px solid #fff;background:#806b2b}.rotation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}.rotation-form-grid .field{margin:5px 0}
+
+
+/* CYLSTATS V4: diseño compacto para partido en móvil horizontal */
+.live-head-buttons{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.fullscreen-toggle{white-space:nowrap}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+  html:has(.live-layout),body:has(.live-layout){height:100%;overflow:hidden}
+  body:has(.live-layout) .topbar,
+  body:has(.live-layout) .bottom-nav{display:none!important}
+  body:has(.live-layout) .app-main{
+    margin:0!important;max-width:none!important;width:100%;height:100dvh;
+    padding:7px 9px!important;overflow:hidden
+  }
+  .live-layout{
+    height:calc(100dvh - 14px);width:100%;max-width:none;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"head head" "score score" "court action";
+    gap:7px;overflow:hidden
+  }
+  .live-layout>.page-head{grid-area:head;margin:0;align-items:center;min-height:28px;gap:6px}
+  .live-layout>.page-head h1{font-size:clamp(14px,2.6vh,20px);line-height:1.1;margin:0}
+  .live-layout>.page-head p{font-size:9px;margin:2px 0 0}
+  .live-layout>.page-head .eyebrow{font-size:8px;margin:0}
+  .live-head-buttons .btn{font-size:9px;padding:6px 8px;min-height:28px}
+  .live-layout>.live-score-card{grid-area:score;margin:0;padding:6px 8px;border-radius:10px}
+  .live-score-card .scoreboard{gap:7px}
+  .live-score-card .score-side{padding:4px 8px;border-radius:9px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
+  .live-score-card .score-side .teamname{font-size:9px;text-align:left}
+  .live-score-card .score-side .score{font-size:clamp(23px,5vh,36px);line-height:1}
+  .live-score-card .score-controls{margin:0;gap:4px}
+  .live-score-card .score-controls button{width:27px;height:26px;font-size:16px;border-radius:6px}
+  .live-score-card .actions{margin-top:5px!important;gap:5px}
+  .live-score-card .match-config-strip{margin-top:5px;padding-top:4px;font-size:8px}
+  .live-score-card .pill,.live-score-card .btn{font-size:8px;padding:4px 7px;min-height:23px}
+  .live-layout>.live-court-card{grid-area:court;margin:0;padding:7px;border-radius:10px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .live-court-card .section-title{margin:0 0 3px!important}
+  .live-court-card .section-title h2{font-size:12px;margin:0}
+  .live-court-card .section-title .muted{font-size:8px}
+  .live-court-card .court{width:100%;max-width:none;flex:1;min-height:0;margin:3px auto;padding:5px 7px 6px;border-width:3px;border-radius:9px;display:flex;flex-direction:column}
+  .live-court-card .court-net{height:15px;flex-shrink:0;font-size:8px}
+  .live-court-card .court-grid{flex:1;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));gap:5px}
+  .live-court-card .player-slot{padding:2px;gap:0;border-radius:7px}
+  .live-court-card .player-slot .zone-label{font-size:7px}
+  .live-court-card .player-slot .number{font-size:clamp(13px,3vh,20px)}
+  .live-court-card .player-slot small{font-size:8px;line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .live-court-card .setter-tag{font-size:6px;padding:1px 3px;margin-top:1px}
+  .live-court-card .court-liberos{gap:5px;margin:4px 0 1px}
+  .live-court-card .court-libero{padding:3px;border-radius:6px;gap:1px}
+  .live-court-card .court-libero span{font-size:7px}
+  .live-court-card .court-libero b{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .live-court-card .court-libero small{font-size:7px}
+  .live-court-card .court-baseline{font-size:7px;padding-top:2px}
+  .live-court-card>.actions{margin-top:4px;gap:4px;flex-wrap:nowrap}
+  .live-court-card>.actions .btn{font-size:8px;padding:5px 6px;min-height:23px;white-space:nowrap}
+  .live-court-card>.hint{display:none}
+  .live-layout>.live-libero-card{display:none}
+  .live-layout>.live-action-card{grid-area:action;margin:0;padding:8px;min-height:0;overflow:auto;border-radius:10px}
+  .live-action-card .section-title{margin:0 0 5px!important;gap:4px}
+  .live-action-card .section-title h2{font-size:12px;line-height:1.1;margin:0}
+  .live-action-card .btn{font-size:8px;padding:5px 7px;min-height:23px}
+  .live-action-card .actions{margin:3px 0 5px!important}
+  .live-action-card .muted{font-size:9px!important;margin:3px 0 5px}
+  .live-action-card .fund-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .live-action-card .fund-btn{min-height:0;padding:clamp(7px,1.7vh,13px) 3px;font-size:clamp(9px,1.8vh,12px);border-radius:7px}
+  .live-action-card .rating-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .live-action-card .rating-btn{min-height:0;padding:clamp(7px,1.7vh,12px) 4px;font-size:clamp(9px,1.8vh,12px);border-radius:7px}
+  .live-layout>.live-feed-card{display:none}
+  .toast{bottom:8px}
+}

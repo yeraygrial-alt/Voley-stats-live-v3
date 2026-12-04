@@ -19,3 +19,15 @@ Los datos permanecen en el almacenamiento local del navegador. La pestaña de es
 
 
 Actualización V3: cada líbero asignado tiene un hueco independiente dentro de la pista y se puede tocar para registrar sus estadísticas. El fundamento Free (balón gratis) tiene estadísticas propias. Al cerrar cada set, la aplicación exige elegir de nuevo los seis jugadores y sus posiciones antes de continuar.
+
+
+## Versión 4 · Modo horizontal para partido en directo
+
+- Al girar el móvil a horizontal, la pantalla de Directo se reorganiza automáticamente.
+- El marcador queda visible en la parte superior, con pista y panel de registro de acciones en paralelo.
+- Los dos huecos de líbero siguen visibles dentro de la pista.
+- Se añade el botón «Pantalla completa»; en dispositivos compatibles intenta bloquear la orientación horizontal.
+- En este diseño compacto se ocultan la navegación y el historial de últimas acciones para aprovechar el espacio. La asignación de líberos sigue disponible en la vista vertical.
+- Para volver al diseño habitual, gira el móvil a vertical o sal del modo de pantalla completa.
+
+Para usarlo: abre un partido en Directo y gira el teléfono de lado. En Android, pulsa «Pantalla completa» si quieres aprovechar todo el alto de la pantalla.
