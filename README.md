@@ -74,3 +74,13 @@ Durante el partido se puede:
 **Alcance de las sustituciones:** esta versión implementa un contador básico de seis cambios por set; no implementa el reglamento completo de reingresos FIVB ni cambios específicos de líbero. Los líberos siguen registrados en la plantilla, pero no se ofrecen como cambios ordinarios de pista.
 
 **Datos:** la aplicación sigue guardando los datos en el almacenamiento local del navegador/dispositivo. No sincroniza plantillas ni partidos entre dispositivos. Los partidos V3 existentes se conservan; al abrirlos por primera vez, la alineación se inicializa a partir de las posiciones de plantilla disponibles.
+
+
+## Campo y marcador automático
+
+- El campo se muestra desde la perspectiva del equipo propio, con la red arriba.
+- Distribución visual: fila delantera 4–3–2 y fila zaguera 5–6–1. Al tocar una zona se selecciona al jugador que ocupa esa posición.
+- «Saque · Punto directo», «Ataque · Punto directo» y «Bloqueo · Punto directo» suman automáticamente un punto al equipo propio.
+- Cualquier acción registrada como «Error» suma automáticamente un punto al rival.
+- Las valoraciones positivas que no sean punto directo no modifican el marcador.
+- Cuando el equipo propio gana un punto estando en recepción, la rotación automática se aplica si está seleccionada; en modo manual se puede rotar con el botón correspondiente.
