@@ -18,4 +18,6 @@ h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:18px;margin:0
 @media(max-width:380px){.fund-grid{grid-template-columns:repeat(2,1fr)}.metric-grid{gap:6px}.metric{padding:10px}.metric strong{font-size:19px}.app-main{padding-left:12px;padding-right:12px}}
 
 .match-config-strip{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-\n.point-tag{color:#ffe08a;font-size:9px;font-weight:900;white-space:nowrap}.error-text{color:#ff9baa;font-weight:800}\n
+
+.point-tag{color:#ffe08a;font-size:9px;font-weight:900;white-space:nowrap}.error-text{color:#ff9baa;font-weight:800}\n
+.setter-tag{display:inline-block;margin-top:4px;padding:3px 6px;border-radius:5px;background:#ffe08a;color:#18263a;font-size:9px;font-weight:900;letter-spacing:.04em;line-height:1.2}

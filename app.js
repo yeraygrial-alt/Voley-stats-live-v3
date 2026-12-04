@@ -55,19 +55,20 @@ function liveView(){
  if(!Array.isArray(m.lineup)||m.lineup.length!==6){m.lineup=[1,2,3,4,5,6].map(pos=>(players.find(x=>x.position===pos&&!x.libero)||players.filter(x=>!x.libero)[pos-1])?.id).filter(Boolean);m.rotationMode=m.rotationMode||"manual";m.serving=typeof m.serving==="boolean"?m.serving:false;m.substitutions=m.substitutions||[];m.subCount=m.subCount||0;save()}
  let p=players.find(x=>x.id===selectedPlayer);
  // Orden visual real del campo visto desde nuestro lado: red arriba; zonas delanteras 4-3-2 y zagueras 5-6-1.
- let slots=[4,3,2,5,6,1].map(pos=>{let pl=players.find(x=>x.id===m.lineup[pos-1]);return `<button class="player-slot zone-${pos} ${selectedPlayer===pl?.id?'selected':''}" onclick="selectPlayer('${pl?.id||""}')" ${pl?"":"disabled"} aria-label="Zona ${pos}${pl?`, ${esc(pl.name)}`:", vacía"}"><span class="zone-label">ZONA ${pos}</span><span class="number">${pl?`#${esc(pl.number)}`:"—"}</span><small>${pl?esc(pl.name):"Sin jugador"}</small></button>`}).join("");
+ let slots=[4,3,2,5,6,1].map(pos=>{let pl=players.find(x=>x.id===m.lineup[pos-1]);return `<button class="player-slot zone-${pos} ${selectedPlayer===pl?.id?'selected':''}" onclick="selectPlayer('${pl?.id||""}')" ${pl?"":"disabled"} aria-label="Zona ${pos}${pl?`, ${esc(pl.name)}`:", vacía"}"><span class="zone-label">ZONA ${pos}</span><span class="number">${pl?`#${esc(pl.number)}`:"—"}</span><small>${pl?esc(pl.name):"Sin jugador"}</small>${pl?.id===m.setterId?`<span class="setter-tag">COLOCADOR</span>`:""}</button>`}).join("");
  let subCount=(m.substitutions||[]).filter(x=>x.set===m.currentSet).length;
  return `<div class="page-head"><div><div class="eyebrow">SET ${m.currentSet} · EN DIRECTO</div><h1>${esc(t?.name||"Equipo")} <span class="muted">vs</span> ${esc(m.opponent)}</h1><p>${esc(m.competition||"Partido")} · ${m.actions.length} acciones registradas</p></div><button class="btn small secondary" onclick="finishMatch('${m.id}')">Finalizar</button></div>
  <div class="card"><div class="scoreboard"><div class="score-side"><div class="teamname">${esc(t?.name||"MI EQUIPO")}</div><div class="score">${m.score.us}</div><div class="score-controls"><button onclick="score('us',-1)">−</button><button onclick="score('us',1)">+</button></div></div><div class="score-side"><div class="teamname">${esc(m.opponent)}</div><div class="score">${m.score.them}</div><div class="score-controls"><button onclick="score('them',-1)">−</button><button onclick="score('them',1)">+</button></div></div></div><div class="actions" style="justify-content:space-between;margin-top:13px"><span class="pill yellow">SET ${m.currentSet}</span><button class="btn small secondary" onclick="finishSet('${m.id}')">Finalizar set ✓</button></div><div class="match-config-strip"><span>🏐 ${m.serving?"Mi equipo saca":"Mi equipo recibe"}</span><span>Rotación ${m.rotationMode==="auto"?"automática":"manual"}</span></div></div>
  <div class="card"><div class="section-title" style="margin-top:0"><h2>Pista · Rotación actual</h2><span class="muted">Toca un jugador</span></div><div class="court"><div class="court-net"><span>CAMPO RIVAL</span><b>RED</b></div><div class="court-grid">${slots}</div><div class="court-baseline">LÍNEA DE FONDO · NUESTRO CAMPO</div></div><div class="actions"><button class="btn small secondary" onclick="rotateLineup('${m.id}')">↻ Rotar posiciones</button><button class="btn small secondary" onclick="substituteForm('${m.id}')">⇄ Cambios (${subCount}/6)</button></div><div class="hint" style="text-align:center;font-size:11px">Rotación automática: al ganar el punto cuando recibías. En modo manual, usa «Rotar posiciones».</div></div>
- <div class="card"><div class="section-title" style="margin-top:0"><h2>${p?`#${esc(p.number)} ${esc(p.name)}`:"Selecciona un jugador"}</h2>${p?`<button class="btn small ghost" onclick="selectedPlayer=null;selectedFund=null;render()">Cambiar</button>`:""}</div>
+ <div class="card"><div class="section-title" style="margin-top:0"><h2>${p?`#${esc(p.number)} ${esc(p.name)}${m.setterId===p.id?` <span class="setter-tag">COLOCADOR</span>`:""}`:"Selecciona un jugador"}</h2>${p?`<button class="btn small ghost" onclick="selectedPlayer=null;selectedFund=null;render()">Cambiar</button>`:""}</div>
+ ${p?`<div class="actions" style="margin:8px 0 12px"><button class="btn small ${m.setterId===p.id?"secondary":"ghost"}" onclick="setSetter('${p.id}')">${m.setterId===p.id?"✓ Colocador asignado":"Marcar como colocador"}</button></div>`:""}
  ${p?(!selectedFund?`<p class="muted" style="font-size:12px">Selecciona el fundamento para registrar una acción.</p><div class="fund-grid">${Object.keys(FUNDAMENTALS).map(f=>`<button class="fund-btn" onclick="chooseFund('${f}')">${fundIcon(f)}<br>${f}</button>`).join("")}</div>`:`<div class="list-row"><strong>${selectedFund}</strong><button class="btn small ghost" onclick="selectedFund=null;render()">← Fundamentos</button></div><div class="rating-list">${FUNDAMENTALS[selectedFund].map(v=>`<button class="rating-btn ${v==="Error"?"error":GOOD.includes(v)?"good":""}" onclick="recordAction('${selectedFund}','${v}')">${v}</button>`).join("")}</div>`):`<p class="muted">Pulsa sobre uno de los seis jugadores de la pista.</p>`}</div>
  <div class="card"><div class="section-title" style="margin-top:0"><h3>Últimas acciones</h3><span class="pill">${m.actions.length} total</span></div><div class="action-feed">${m.actions.slice(-8).reverse().map(a=>{let pl=players.find(x=>x.id===a.playerId);return `<div class="feed-item"><span><b>#${esc(pl?.number||"?")} ${esc(pl?.name||"Jugador")}</b> · ${esc(a.fund)}</span><span class="${a.pointFor?"point-tag":a.rating==="Error"?"error-text":"muted"}">${a.pointFor==="us"?"PUNTO +1":a.pointFor==="them"?"PUNTO RIVAL +1":esc(a.rating)}</span></div>`}).join("")||`<p class="muted">Las acciones registradas aparecerán aquí.</p>`}</div></div>`;
 }
 function rotateLineup(mid){
  let m=db.matches.find(x=>x.id===mid);if(!m)return;
- m.lineup=[m.lineup[5],m.lineup[0],m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4]];
- save();render();notify("Rotación realizada");
+ m.lineup=[m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4],m.lineup[5],m.lineup[0]];
+ save();render();notify("Rotación horaria realizada");
 }
 function substituteForm(mid){
  let m=db.matches.find(x=>x.id===mid),t=team(m?.teamId);if(!m||!t)return;
@@ -112,12 +113,18 @@ function matchForm(){
 function openMatch(mid,goLive=false){activeMatchId=mid;let m=db.matches.find(x=>x.id===mid);if(m?.status==="done"){report(mid);return}selectedPlayer=null;selectedFund=null;setTab(goLive?"live":"live")}
 function selectPlayer(pid){if(!pid)return notify("Asigna jugadores a las seis posiciones");selectedPlayer=pid;selectedFund=null;render()}
 function chooseFund(f){selectedFund=f;render()}
+function setSetter(pid){
+ let m=active();if(!m||!pid)return;
+ m.setterId=m.setterId===pid?null:pid;
+ save();render();
+ notify(m.setterId?"Colocador asignado":"Colocador desmarcado");
+}
 function awardPoint(m,side){
  if(!m)return;
  m.score[side]++;
  if(side==="us"){
-  // Al ganar el punto recibiendo, se rota antes de pasar al saque.
-  if(!m.serving&&m.rotationMode==="auto")m.lineup=[m.lineup[5],m.lineup[0],m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4]];
+  // Rotación oficial en sentido horario: 2→1, 1→6, 6→5, 5→4, 4→3, 3→2.
+  if(!m.serving&&m.rotationMode==="auto")m.lineup=[m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4],m.lineup[5],m.lineup[0]];
   m.serving=true;
  }else{
   m.serving=false;
