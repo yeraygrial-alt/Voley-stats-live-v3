@@ -31,3 +31,11 @@ Actualización V3: cada líbero asignado tiene un hueco independiente dentro de 
 - Para volver al diseño habitual, gira el móvil a vertical o sal del modo de pantalla completa.
 
 Para usarlo: abre un partido en Directo y gira el teléfono de lado. En Android, pulsa «Pantalla completa» si quieres aprovechar todo el alto de la pantalla.
+
+
+## CYLSTATS V5
+- Informes numéricos y gráficos al finalizar cada set y el partido.
+- Análisis de las seis rotaciones del colocador (R1-R6), incluyendo acciones en saque y recepción.
+- Cada acción guarda la rotación que ocupaba el colocador en el momento del registro.
+- Mejorada la legibilidad de dorsales y nombres de jugadores en la pista en modo horizontal.
+- Para obtener estadísticas R1-R6, marca primero al jugador que actúa como colocador en la pantalla Directo.

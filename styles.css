@@ -100,3 +100,37 @@ h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:18px;margin:0
   .live-layout>.live-feed-card{display:none}
   .toast{bottom:8px}
 }
+
+/* CYLSTATS V5 · informes gráficos y legibilidad en horizontal */
+.modal{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+.rotation-report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.rotation-report-card{min-width:0;background:#102641;border:1px solid #294663;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:4px}
+.rotation-report-card>b{color:#ffe08a;font-size:12px}
+.rotation-report-card>strong{font-size:23px;line-height:1.1}
+.rotation-report-card>small{font-size:9px;color:#b9c9d9;line-height:1.25}
+.rotation-mini-track{height:6px;border-radius:8px;background:#263d56;overflow:hidden}
+.rotation-mini-track i{display:block;height:100%;background:#ffd447;border-radius:8px}
+.table-wrap{width:100%;overflow-x:auto;margin:8px 0}
+.rotation-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+.rotation-table th,.rotation-table td{padding:7px 8px;text-align:center;border-bottom:1px solid #29415b}
+.rotation-table th{color:#ffe08a;font-size:10px}
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ .live-layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:9px}
+ .live-layout>.live-court-card{padding:9px;min-width:0}
+ .live-court-card .court{padding:7px 9px 8px}
+ .live-court-card .court-grid{gap:7px}
+ .live-court-card .player-slot{padding:5px 3px;gap:2px;border-radius:9px;min-width:0}
+ .live-court-card .player-slot .zone-label{font-size:9px}
+ .live-court-card .player-slot .number{font-size:clamp(18px,4.2vh,28px);font-weight:900}
+ .live-court-card .player-slot small{font-size:clamp(10px,1.8vh,13px);line-height:1.15;font-weight:700}
+ .live-court-card .setter-tag{font-size:8px;padding:2px 4px}
+ .live-court-card .court-liberos{gap:7px;margin:6px 0 2px}
+ .live-court-card .court-libero{padding:6px;gap:3px}
+ .live-court-card .court-libero span{font-size:9px}
+ .live-court-card .court-libero b{font-size:10px}
+ .live-court-card .court-libero small{font-size:8px}
+}
+
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ .live-score-card .match-config-strip{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:8px}
+}

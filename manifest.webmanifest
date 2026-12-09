@@ -1,11 +1,11 @@
 {
   "name": "CYLSTATS",
   "short_name": "CYLSTATS",
-  "description": "Estadísticas de voleibol en directo y sin conexión",
+  "description": "Estadísticas de voleibol en directo, informes gráficos y análisis por rotación.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#08172d",
   "theme_color": "#08172d",
   "icons": [
