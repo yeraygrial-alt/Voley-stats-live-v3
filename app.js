@@ -191,9 +191,12 @@ function setSetter(pid){
  save();render();
  notify(m.setterId?"Colocador asignado":"Colocador desmarcado");
 }
-function awardPoint(m,side){
+function awardPoint(m,side,actionId=null){
  if(!m)return;
  m.score[side]++;
+ // Guarda cada cambio de marcador para reconstruir la evolución exacta del set.
+ if(!Array.isArray(m.scoreEvents))m.scoreEvents=[];
+ m.scoreEvents.push({id:id(),actionId,side,set:m.currentSet,us:m.score.us,them:m.score.them,at:new Date().toISOString()});
  if(side==="us"){
   // Rotación oficial en sentido horario: 2→1, 1→6, 6→5, 5→4, 4→3, 3→2.
   if(!m.serving&&m.rotationMode==="auto")m.lineup=[m.lineup[1],m.lineup[2],m.lineup[3],m.lineup[4],m.lineup[5],m.lineup[0]];
@@ -229,7 +232,7 @@ function recordAction(f,r){
  let a={id:id(),playerId:selectedPlayer,fund:f,rating:r,set:m.currentSet,pointFor:side,
   rotation, setterPosition:rotation?Number(rotation.slice(1)):null,at:new Date().toISOString()};
  m.actions.push(a);
- if(side)awardPoint(m,side);
+ if(side)awardPoint(m,side,a.id);
  save();selectedFund=null;render();
  notify(side==="us"?"¡Punto para nuestro equipo! Marcador actualizado":side==="them"?"Punto para el rival · Marcador actualizado":"Acción guardada");
 }
@@ -252,18 +255,63 @@ function saveNextRotation(event,mid){event.preventDefault();let m=db.matches.fin
 function finishMatch(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;if(!confirm("¿Finalizar el partido y guardarlo en la biblioteca?"))return;if(m.score.us||m.score.them||m.actions.some(a=>a.set===m.currentSet))m.sets.push({number:m.currentSet,us:m.score.us,them:m.score.them,actions:m.actions.filter(a=>a.set===m.currentSet).length});m.status="done";m.finished=new Date().toISOString();save();activeMatchId=null;selectedPlayer=null;setTab("library");report(mid)}
 function statsFor(m){let t=team(m.teamId),players=t?.players||[],fundOf=a=>(a.fund==="Free ball"?"Free":a.fund);let total=m.actions.length,errors=m.actions.filter(a=>a.rating==="Error").length,positive=m.actions.filter(a=>GOOD.includes(a.rating)).length;let byFund=Object.keys(FUNDAMENTALS).map(f=>({name:f==="Free"?"Free (balón gratis)":f,count:m.actions.filter(a=>fundOf(a)===f).length,good:m.actions.filter(a=>fundOf(a)===f&&GOOD.includes(a.rating)).length,error:m.actions.filter(a=>fundOf(a)===f&&a.rating==="Error").length}));let byPlayer=players.map(p=>({player:p,count:m.actions.filter(a=>a.playerId===p.id).length,good:m.actions.filter(a=>a.playerId===p.id&&GOOD.includes(a.rating)).length,error:m.actions.filter(a=>a.playerId===p.id&&a.rating==="Error").length}));return {total,errors,positive,byFund,byPlayer}}
 function bars(data,key="count",max=null){let mx=max||Math.max(1,...data.map(x=>x[key]));return data.map(x=>`<div class="bar-row"><span>${esc(x.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${x[key]/mx*100}%"></div></div><b>${x[key]}</b></div>`).join("")}
+
+function chartSvg(series,labels,maxValue,colors){
+ const W=320,H=150,L=30,R=8,T=12,B=24,iw=W-L-R,ih=H-T-B;
+ const max=Math.max(1,maxValue||1),x=i=>L+(labels.length<=1?iw/2:i*iw/(labels.length-1)),y=v=>T+ih-(v/max)*ih;
+ let grid=[0,.5,1].map(q=>`<line x1="${L}" y1="${T+ih*q}" x2="${W-R}" y2="${T+ih*q}" stroke="currentColor" opacity=".14" stroke-dasharray="3 3"/>`).join("");
+ let paths=series.map((s,k)=>{let pts=s.values.map((v,i)=>`${x(i)},${y(v)}`).join(" ");return `<polyline points="${pts}" fill="none" stroke="${colors[k]}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`+s.values.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${colors[k]}"/>`).join("")}).join("");
+ let ticks=labels.map((v,i)=>labels.length<7||i===0||i===labels.length-1||i%Math.ceil(labels.length/5)===0?`<text x="${x(i)}" y="${H-6}" text-anchor="middle" fill="currentColor" opacity=".65" font-size="8">${esc(v)}</text>`:"").join("");
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolución" style="width:100%;height:auto;display:block">${grid}${paths}${ticks}</svg>`;
+}
+function setAnalysis(m,setNo){
+ const acts=(m.actions||[]).filter(a=>a.set===setNo).slice().sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));
+ let ev=(m.scoreEvents||[]).filter(e=>e.set===setNo).slice().sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));
+ if(!ev.length){
+  let us=0,them=0;
+  ev=acts.filter(a=>a.pointFor).map(a=>{if(a.pointFor==="us")us++;else them++;return {side:a.pointFor,us,them,at:a.at}});
+ }
+ let scoreLabels=ev.map((e,i)=>String(i+1));
+ let scoreUs=ev.map(e=>e.us),scoreThem=ev.map(e=>e.them);
+ // Compatibilidad con partidos antiguos: reconstruye los puntos a partir de acciones registradas.
+ if(ev.length&&ev.some(e=>typeof e.us!=="number")){
+  let u=0,v=0;ev=ev.map(e=>{e.side==="us"?u++:v++;return {...e,us:u,them:v}});
+  scoreUs=ev.map(e=>e.us);scoreThem=ev.map(e=>e.them);
+ }
+ const technical=[];
+ for(let i=0;i<acts.length;i+=5){
+  const chunk=acts.slice(i,i+5),values=chunk.map(a=>a.rating);
+  const score=values.length?Math.round(values.reduce((sum,r)=>sum+({ "Punto directo":100,"Perfecta":100,"Saque difícil":85,"Positivo":75,"Positiva":75,"Ventaja":85,"Toque positivo":75,"Negativa":35,"Forzada":45,"Continuidad rival":35,"Continuidad":55,"Difícil":55,"Error":0}[r]??50),0)/values.length):0;
+  technical.push({label:`${i+1}-${i+chunk.length}`,value:score,chunk});
+ }
+ const techLabels=technical.map(x=>x.label),techValues=technical.map(x=>x.value);
+ const strong=technical.filter(x=>x.value>=75).length,weak=technical.filter(x=>x.value<45).length;
+ const t=team(m.teamId);
+ return `<div class="card timeline-analysis">
+ <div class="section-title" style="margin-top:0"><h3>📈 Evolución del marcador</h3><span class="muted">${ev.length} puntos registrados</span></div>
+ ${ev.length?chartSvg([{values:scoreUs},{values:scoreThem}],scoreLabels,Math.max(1,...scoreUs,...scoreThem),["#32c995","#ff6677"]):`<p class="muted">Todavía no hay puntos registrados en este set.</p>`}
+ <div class="chart-legend"><span><i style="background:#32c995"></i>${esc(t?.name||"Nuestro equipo")}</span><span><i style="background:#ff6677"></i>${esc(m.opponent)}</span></div>
+ <div class="section-title"><h3>⚡ Rendimiento técnico por tramos</h3><span class="muted">Cada tramo = 5 acciones</span></div>
+ ${technical.length?chartSvg([{values:techValues}],techLabels,100,["#ffd447"]):`<p class="muted">Registra acciones para generar el gráfico técnico.</p>`}
+ <div class="metric-grid"><div class="metric"><strong>${strong}</strong><small>Tramos fuertes</small></div><div class="metric"><strong>${weak}</strong><small>Tramos flojos</small></div><div class="metric"><strong>${acts.length}</strong><small>Acciones analizadas</small></div></div>
+ <p class="hint" style="font-size:10px">Índice orientativo calculado a partir de las valoraciones de CYLSTATS (0-100). No es una estadística oficial. Los gráficos se basan en los registros disponibles.</p>
+ <div class="section-title"><h3>Jugadas del set</h3><span class="muted">${acts.length} acciones</span></div>
+ <div class="action-feed">${acts.map((a,i)=>{let p=t?.players.find(x=>x.id===a.playerId);return `<div class="feed-item"><span><b>${i+1}. #${esc(p?.number||"?")} ${esc(p?.name||"Jugador")}</b> · ${esc(a.fund)}</span><span class="${a.rating==="Error"?"error-text":"muted"}">${esc(a.rating)}</span></div>`}).join("")||`<p class="muted">Sin acciones registradas.</p>`}</div>
+ </div>`;
+}
+
 function reportSet(mid,setNo){
  let m=db.matches.find(x=>x.id===mid);if(!m)return;
  let acts=m.actions.filter(a=>a.set===setNo),tmp={...m,actions:acts},s=statsFor(tmp);
  modal(`<div class="modal-head"><div><div class="eyebrow">RESUMEN DE SET</div><h2>Set ${setNo}</h2></div><button class="close" onclick="closeModal()">×</button></div>
  <div class="metric-grid"><div class="metric"><strong>${s.total}</strong><small>Acciones</small></div><div class="metric"><strong>${s.positive}</strong><small>Positivas*</small></div><div class="metric"><strong>${s.errors}</strong><small>Errores</small></div></div>
- <div class="section-title"><h3>Acciones por fundamento</h3></div>${bars(s.byFund)}
+ <div class="section-title"><h3>Acciones por fundamento</h3></div>${bars(s.byFund)}${setAnalysis(m,setNo)}
  <div class="section-title"><h3>Estadísticas por rotación del colocador</h3></div>
  <p class="hint">Cada acción se asigna a la posición que ocupaba el colocador en ese instante. Incluye saque y recepción.</p>${rotationReport(acts)}
  <p class="hint" style="font-size:10px">* Positivas según la clasificación inicial de valoraciones. Las acciones anteriores a asignar colocador aparecen como «Sin rotación» y no se incluyen en R1–R6.</p>
  <button class="btn full" onclick="closeModal()">Continuar y configurar el siguiente set</button>`);
 }
-function report(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;let s=statsFor(m),t=team(m.teamId),players=t?.players||[];modal(`<div class="modal-head"><div><div class="eyebrow">INFORME FINAL</div><h2>${esc(t?.name||"Equipo")} vs ${esc(m.opponent)}</h2></div><button class="close" onclick="closeModal()">×</button></div><div class="metric-grid"><div class="metric"><strong>${s.total}</strong><small>Acciones</small></div><div class="metric"><strong>${s.positive}</strong><small>Positivas*</small></div><div class="metric"><strong>${s.errors}</strong><small>Errores</small></div></div><div class="section-title"><h3>Resultados por sets</h3></div><div class="card">${m.sets.map(x=>`<div class="list-row"><b>Set ${x.number}</b><strong>${x.us} — ${x.them}</strong></div>`).join("")||"Sin sets cerrados"}</div><div class="section-title"><h3>Rendimiento por fundamento</h3></div>${bars(s.byFund)}<div class="section-title"><h3>Estadísticas por rotación del colocador</h3></div><p class="hint">Todas las acciones de cada rotación, tanto en saque como en recepción.</p>${rotationReport(m.actions)}<div class="section-title"><h3>Estadísticas individuales</h3></div>${s.byPlayer.map(x=>`<div class="list-row"><div><b>#${esc(x.player.number)} ${esc(x.player.name)}</b><small class="muted">${x.count} acciones · ${x.good} positivas · ${x.error} errores</small></div><span class="pill">${x.count}</span></div>`).join("")}<div class="section-title"><h3>Comparativa de acciones por jugador</h3></div>${bars(s.byPlayer.map(x=>({name:x.player.name,count:x.count})))}<div class="section-title"><h3>Cambios realizados</h3></div>${(m.substitutions||[]).map(x=>{let a=players.find(p=>p.id===x.outgoing),b=players.find(p=>p.id===x.incoming);return `<div class="list-row"><span>Set ${x.set} · Pos. ${x.position}</span><small>#${esc(a?.number||"")} ${esc(a?.name||"")} → #${esc(b?.number||"")} ${esc(b?.name||"")}</small></div>`}).join("")||`<p class="muted">No hay cambios registrados.</p>`}<p class="hint" style="font-size:10px">* Positivas calculadas con la lista inicial de valoraciones; son indicadores técnicos y no equivalen a puntos de marcador.</p><div class="actions"><button class="btn full" onclick="exportCSV('${m.id}')">Exportar CSV</button></div>`)}
+function report(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;let s=statsFor(m),t=team(m.teamId),players=t?.players||[];modal(`<div class="modal-head"><div><div class="eyebrow">INFORME FINAL</div><h2>${esc(t?.name||"Equipo")} vs ${esc(m.opponent)}</h2></div><button class="close" onclick="closeModal()">×</button></div><div class="metric-grid"><div class="metric"><strong>${s.total}</strong><small>Acciones</small></div><div class="metric"><strong>${s.positive}</strong><small>Positivas*</small></div><div class="metric"><strong>${s.errors}</strong><small>Errores</small></div></div><div class="section-title"><h3>Resultados por sets</h3></div><div class="card">${m.sets.map(x=>`<div class="list-row"><b>Set ${x.number}</b><strong>${x.us} — ${x.them}</strong></div>`).join("")||"Sin sets cerrados"}</div><div class="section-title"><h3>Evolución visual por set</h3></div>${m.sets.map(x=>setAnalysis(m,x.number)).join("")}<div class="section-title"><h3>Rendimiento por fundamento</h3></div>${bars(s.byFund)}<div class="section-title"><h3>Estadísticas por rotación del colocador</h3></div><p class="hint">Todas las acciones de cada rotación, tanto en saque como en recepción.</p>${rotationReport(m.actions)}<div class="section-title"><h3>Estadísticas individuales</h3></div>${s.byPlayer.map(x=>`<div class="list-row"><div><b>#${esc(x.player.number)} ${esc(x.player.name)}</b><small class="muted">${x.count} acciones · ${x.good} positivas · ${x.error} errores</small></div><span class="pill">${x.count}</span></div>`).join("")}<div class="section-title"><h3>Comparativa de acciones por jugador</h3></div>${bars(s.byPlayer.map(x=>({name:x.player.name,count:x.count})))}<div class="section-title"><h3>Cambios realizados</h3></div>${(m.substitutions||[]).map(x=>{let a=players.find(p=>p.id===x.outgoing),b=players.find(p=>p.id===x.incoming);return `<div class="list-row"><span>Set ${x.set} · Pos. ${x.position}</span><small>#${esc(a?.number||"")} ${esc(a?.name||"")} → #${esc(b?.number||"")} ${esc(b?.name||"")}</small></div>`}).join("")||`<p class="muted">No hay cambios registrados.</p>`}<p class="hint" style="font-size:10px">* Positivas calculadas con la lista inicial de valoraciones; son indicadores técnicos y no equivalen a puntos de marcador.</p><div class="actions"><button class="btn full" onclick="exportCSV('${m.id}')">Exportar CSV</button></div>`)}
 function exportCSV(mid){let m=db.matches.find(x=>x.id===mid);if(!m)return;let t=team(m.teamId),players=t?.players||[];let rows=[["Partido",`${t?.name||""} vs ${m.opponent}`],["Fecha",m.date],["Competición",m.competition],[],["Set","Marcador propio","Marcador rival"],...m.sets.map(s=>[s.number,s.us,s.them]),[],["Set","Rotación colocador","Posición colocador","Jugador","Dorsal","Fundamento","Valoración","Fecha/hora"],...m.actions.map(a=>{let p=players.find(x=>x.id===a.playerId);return [a.set,a.rotation||"Sin asignar",a.setterPosition||"",p?.name||"",p?.number||"",a.fund,a.rating,a.at]}),[],["Cambios","Set","Posición","Sale","Entra"],...(m.substitutions||[]).map(x=>[x.set,x.position,players.find(p=>p.id===x.outgoing)?.name||"",players.find(p=>p.id===x.incoming)?.name||""])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");download(`voley-${slug(m.opponent)}-${m.date||"partido"}.csv`,"\ufeff"+csv,"text/csv;charset=utf-8");}
 function backupJSON(){download("voley-stats-backup.json",JSON.stringify(db,null,2),"application/json")}
 function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}

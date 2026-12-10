@@ -404,3 +404,11 @@ input,select{border-radius:10px!important}
 .roster-arrow{font-size:22px;color:#86a8cc}
 @media(max-width:600px){.library-team-grid{grid-template-columns:1fr}.library-player-grid{grid-template-columns:1fr}.library-overview{gap:7px}.library-stat{padding:11px}.library-stat strong{font-size:23px}.library-section>.section-title{align-items:flex-end}.library-section>.section-title .muted{max-width:46%;text-align:right;font-size:9px}.team-photo{height:160px}}
 @media(min-width:900px){.library-player-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.library-team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* CYLSTATS V8 · gráficos de rachas y rendimiento */
+.chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin:2px 0 14px}
+.chart-legend span{display:flex;align-items:center;gap:6px}
+.chart-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.timeline-analysis{margin:12px 0;background:#0b1d35}
+.timeline-analysis svg{max-height:180px}
+.timeline-analysis .metric-grid{margin:12px 0}

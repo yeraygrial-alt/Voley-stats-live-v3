@@ -48,3 +48,13 @@ Para usarlo: abre un partido en Directo y gira el teléfono de lado. En Android,
 - Estadísticas individuales acumuladas y por temporada.
 - Estadísticas colectivas e historial de partidos.
 - Se conserva el registro en directo, rotaciones, informes y exportaciones de versiones anteriores.
+
+
+
+## CYLSTATS V8 · Cronología y evolución del partido
+- Gráfico de evolución del marcador por set, con líneas separadas para nuestro equipo y el rival.
+- Gráfico del rendimiento técnico en tramos de cinco acciones, basado en las valoraciones registradas.
+- Indicadores de tramos fuertes y flojos y listado cronológico de acciones del set.
+- Los puntos manuales del marcador quedan guardados como eventos para que el gráfico pueda reconstruir las rachas en los partidos nuevos.
+- En partidos antiguos, la evolución del marcador se reconstruye a partir de las acciones con punto registrado; los puntos manuales antiguos que no quedaron asociados a una acción no pueden recuperarse.
+- El índice técnico es orientativo y se calcula con las valoraciones de CYLSTATS; no es una métrica oficial.
