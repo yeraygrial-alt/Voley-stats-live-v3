@@ -39,3 +39,12 @@ Para usarlo: abre un partido en Directo y gira el teléfono de lado. En Android,
 - Cada acción guarda la rotación que ocupaba el colocador en el momento del registro.
 - Mejorada la legibilidad de dorsales y nombres de jugadores en la pista en modo horizontal.
 - Para obtener estadísticas R1-R6, marca primero al jugador que actúa como colocador en la pantalla Directo.
+
+
+## CYLSTATS V7
+- Biblioteca profesional de equipos y jugadores.
+- Fichas compartidas de jugadores entre equipos.
+- Fotografías de equipo y jugador con compresión local.
+- Estadísticas individuales acumuladas y por temporada.
+- Estadísticas colectivas e historial de partidos.
+- Se conserva el registro en directo, rotaciones, informes y exportaciones de versiones anteriores.
