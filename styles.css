@@ -134,3 +134,175 @@ h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:18px;margin:0
 @media (orientation:landscape) and (max-height:600px) and (max-width:1100px){
  .live-score-card .match-config-strip{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:8px}
 }
+
+
+/* CYLSTATS V6 · prioridad al campo y controles táctiles en móvil horizontal */
+@media (orientation:landscape) and (max-height:650px) and (max-width:1100px){
+  body:has(.live-layout) .app-main{
+    padding:4px 6px!important;
+  }
+  .live-layout{
+    height:calc(100dvh - 8px)!important;
+    grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr)!important;
+    grid-template-rows:auto auto minmax(0,1fr)!important;
+    grid-template-areas:"head head" "score score" "court action"!important;
+    gap:4px!important;
+  }
+  .live-layout>.page-head{
+    min-height:22px!important;
+    gap:4px!important;
+  }
+  .live-layout>.page-head h1{
+    font-size:clamp(12px,2.1vh,16px)!important;
+  }
+  .live-layout>.page-head p,
+  .live-layout>.page-head .eyebrow{
+    display:none!important;
+  }
+  .live-head-buttons{gap:4px!important}
+  .live-head-buttons .btn{
+    min-height:22px!important;
+    padding:3px 6px!important;
+    font-size:8px!important;
+  }
+
+  /* Marcador en una franja muy baja: mantiene los puntos y libera altura */
+  .live-layout>.live-score-card{
+    padding:2px 5px!important;
+    border-radius:7px!important;
+  }
+  .live-score-card .scoreboard{gap:4px!important}
+  .live-score-card .score-side{
+    padding:2px 5px!important;
+    gap:4px!important;
+    grid-template-columns:minmax(0,1fr) auto auto!important;
+    border-radius:6px!important;
+  }
+  .live-score-card .score-side .teamname{
+    font-size:8px!important;
+    line-height:1!important;
+  }
+  .live-score-card .score-side .score{
+    font-size:clamp(17px,3.2vh,23px)!important;
+    line-height:1!important;
+  }
+  .live-score-card .score-controls{gap:2px!important}
+  .live-score-card .score-controls button{
+    width:20px!important;
+    height:19px!important;
+    min-height:19px!important;
+    padding:0!important;
+    font-size:13px!important;
+    border-radius:4px!important;
+  }
+  .live-score-card .actions{
+    margin:2px 0 0!important;
+    gap:3px!important;
+  }
+  .live-score-card .pill,
+  .live-score-card .btn{
+    min-height:18px!important;
+    padding:2px 5px!important;
+    font-size:7px!important;
+    line-height:1!important;
+  }
+  .live-score-card .match-config-strip{
+    margin-top:2px!important;
+    padding-top:2px!important;
+    font-size:7px!important;
+    line-height:1!important;
+  }
+
+  /* Más espacio útil y botones de jugador grandes para tocar con precisión */
+  .live-layout>.live-court-card{
+    padding:5px!important;
+    min-width:0!important;
+  }
+  .live-court-card .section-title{
+    margin:0 0 2px!important;
+  }
+  .live-court-card .section-title h2{font-size:11px!important}
+  .live-court-card .section-title .muted{font-size:8px!important}
+  .live-court-card .court{
+    margin:2px auto!important;
+    padding:6px 7px!important;
+    min-height:0!important;
+  }
+  .live-court-card .court-net{
+    height:13px!important;
+    min-height:13px!important;
+    margin-bottom:4px!important;
+    font-size:7px!important;
+  }
+  .live-court-card .court-grid{
+    flex:1 1 auto!important;
+    grid-template-rows:repeat(2,minmax(0,1fr))!important;
+    gap:6px!important;
+  }
+  .live-court-card .player-slot{
+    min-height:58px!important;
+    padding:4px 3px!important;
+    gap:2px!important;
+    border-width:2px!important;
+    border-radius:9px!important;
+    touch-action:manipulation;
+  }
+  .live-court-card .player-slot .zone-label{
+    font-size:clamp(8px,1.7vh,10px)!important;
+  }
+  .live-court-card .player-slot .number{
+    font-size:clamp(20px,4.8vh,30px)!important;
+    line-height:1!important;
+  }
+  .live-court-card .player-slot small{
+    font-size:clamp(10px,2vh,13px)!important;
+    line-height:1.1!important;
+    max-width:100%!important;
+  }
+  .live-court-card .setter-tag{
+    font-size:8px!important;
+    padding:2px 4px!important;
+  }
+  .live-court-card .court-liberos{
+    gap:5px!important;
+    margin:4px 0 1px!important;
+  }
+  .live-court-card .court-libero{
+    min-height:30px!important;
+    padding:4px!important;
+  }
+  .live-court-card .court-libero span{font-size:8px!important}
+  .live-court-card .court-libero b{font-size:9px!important}
+  .live-court-card .court-libero small{font-size:7px!important}
+  .live-court-card .court-baseline{font-size:7px!important}
+  .live-court-card>.actions{gap:4px!important;margin-top:3px!important}
+  .live-court-card>.actions .btn{
+    min-height:22px!important;
+    padding:4px 6px!important;
+    font-size:8px!important;
+  }
+
+  .live-layout>.live-action-card{
+    padding:5px!important;
+  }
+  .live-action-card .fund-grid,
+  .live-action-card .rating-list{gap:5px!important}
+  .live-action-card .fund-btn,
+  .live-action-card .rating-btn{
+    min-height:36px!important;
+    padding:6px 3px!important;
+    font-size:clamp(9px,1.8vh,12px)!important;
+    touch-action:manipulation;
+  }
+}
+
+/* Pantallas de teléfono muy estrechas: evitar que el panel de acciones robe el campo */
+@media (orientation:landscape) and (max-height:500px) and (max-width:850px){
+  .live-layout{
+    grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;
+  }
+  .live-court-card .player-slot{min-height:52px!important}
+  .live-court-card .player-slot .number{font-size:clamp(18px,4.4vh,26px)!important}
+  .live-action-card .fund-btn,
+  .live-action-card .rating-btn{min-height:32px!important}
+}
