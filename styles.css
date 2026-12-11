@@ -412,3 +412,15 @@ input,select{border-radius:10px!important}
 .timeline-analysis{margin:12px 0;background:#0b1d35}
 .timeline-analysis svg{max-height:180px}
 .timeline-analysis .metric-grid{margin:12px 0}
+
+
+/* Distinciones automáticas del partido */
+.match-awards{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.award-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}.award-heading>span{font-size:27px}.award-heading h3{margin:2px 0 0;font-size:19px}
+.mvp-card{padding:12px;border-radius:13px;border:1px solid rgba(220,170,55,.45);background:linear-gradient(135deg,rgba(230,184,68,.14),rgba(230,184,68,.04));margin-bottom:14px}
+.mvp-crown{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--accent);margin-bottom:8px}.mvp-card>p{font-size:11px;color:var(--muted);margin:8px 0 0}
+.award-list{display:grid;gap:7px}.award-rank{display:flex;align-items:center;gap:8px}.rank-number{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;border-radius:50%;background:var(--surface-2);font-size:12px;font-weight:800}
+.award-player{min-width:0;display:flex;align-items:center;gap:9px;flex:1;padding:8px;border-radius:11px;background:var(--surface-2)}
+.award-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface);font-size:12px;font-weight:800}.award-avatar img{width:100%;height:100%;object-fit:cover}
+.award-info{min-width:0;flex:1;display:grid;gap:3px}.award-info b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.award-info small{font-size:10px;color:var(--muted);line-height:1.35}
+.award-score{font-size:17px;white-space:nowrap}.award-score small{font-size:9px;color:var(--muted);font-weight:500}.award-note{font-size:10px;margin-top:12px}
