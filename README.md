@@ -51,7 +51,7 @@ Para usarlo: abre un partido en Directo y gira el teléfono de lado. En Android,
 
 
 
-## CYLSTATS V8 · Cronología y evolución del partido
+## CYLSTATS V9 · Cronología y evolución del partido
 - Gráfico de evolución del marcador por set, con líneas separadas para nuestro equipo y el rival.
 - Gráfico del rendimiento técnico en tramos de cinco acciones, basado en las valoraciones registradas.
 - Indicadores de tramos fuertes y flojos y listado cronológico de acciones del set.

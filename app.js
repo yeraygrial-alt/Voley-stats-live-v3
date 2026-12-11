@@ -66,9 +66,23 @@ function teamsView(){
 function matchesView(){
  return `<div class="page-head"><div><div class="eyebrow">CALENDARIO Y PARTIDOS</div><h1>Partidos</h1><p>Configura el encuentro y entra en modo directo.</p></div><button class="btn" onclick="matchForm()">＋ Crear</button></div>
  ${db.matches.filter(m=>m.status!=="done").length?db.matches.filter(m=>m.status!=="done").map(matchCard).join(""):`<div class="card empty"><div class="big">🏐</div><b>Prepara el próximo encuentro</b><p>Selecciona equipo, rival y competición.</p><button class="btn" onclick="matchForm()">Crear partido</button></div>`}
- <div class="section-title"><h2>Finalizados recientes</h2></div>${db.matches.filter(m=>m.status==="done").slice(-3).reverse().map(matchCard).join("")||`<p class="muted">Todavía no hay partidos finalizados.</p>`}`;
+ <div class="section-title"><h2>Finalizados recientes</h2></div>${db.matches.filter(m=>m.status==="done").slice().reverse().map(matchCard).join("")||`<p class="muted">Todavía no hay partidos finalizados.</p>`}`;
 }
-function matchCard(m){let t=team(m.teamId);return `<div class="card"><div class="list-row"><div><div class="eyebrow">${m.status==="live"?"● EN DIRECTO":"PARTIDO"}</div><strong>${esc(t?.name||"Equipo eliminado")} <span class="muted">vs</span> ${esc(m.opponent)}</strong><small class="muted">${esc(m.date||"")} · ${esc(m.competition||"Amistoso")}</small></div><span class="pill">${m.status==="live"?"SET "+m.currentSet:""+m.sets.length+" sets"}</span></div><div class="actions" style="margin-top:12px"><button class="btn small" onclick="openMatch('${m.id}')">${m.status==="done"?"Ver informe":"Abrir partido"}</button>${m.status==="live"?`<button class="btn small secondary" onclick="openMatch('${m.id}',true)">Directo</button>`:""}</div></div>`}
+function matchCard(m){let t=team(m.teamId);return `<div class="card"><div class="list-row"><div><div class="eyebrow">${m.status==="live"?"● EN DIRECTO":"PARTIDO"}</div><strong>${esc(t?.name||"Equipo eliminado")} <span class="muted">vs</span> ${esc(m.opponent)}</strong><small class="muted">${esc(m.date||"")} · ${esc(m.competition||"Amistoso")}</small></div><span class="pill">${m.status==="live"?"SET "+m.currentSet:""+m.sets.length+" sets"}</span></div><div class="actions" style="margin-top:12px"><button class="btn small" onclick="openMatch('${m.id}')">${m.status==="done"?"Ver informe":"Abrir partido"}</button>${m.status==="live"?`<button class="btn small secondary" onclick="openMatch('${m.id}',true)">Directo</button>`:""}<button class="btn small danger" onclick="deleteMatch('${m.id}')">Borrar partido</button></div></div>`}
+function deleteMatch(mid){
+ const m=db.matches.find(x=>x.id===mid);
+ if(!m)return;
+ const t=team(m.teamId);
+ const label=`${t?.name||"Equipo"} vs ${m.opponent||"Rival"}`;
+ const actions=(m.actions||[]).length;
+ const sets=(m.sets||[]).length;
+ if(!confirm(`¿Borrar definitivamente ${label}?\n\nSe eliminarán también sus ${sets} sets, ${actions} acciones, marcador, cronología, gráficos e informes. Esta operación no se puede deshacer. Los equipos y las fichas de jugadores se conservarán.`))return;
+ db.matches=db.matches.filter(x=>x.id!==mid);
+ if(activeMatchId===mid){activeMatchId=null;selectedPlayer=null;selectedFund=null;}
+ save();
+ render();
+ notify("Partido y todos sus datos eliminados");
+}
 function liveView(){
  let m=active();
  if(!m||m.status!=="live")return `<div class="page-head"><div><div class="eyebrow">REGISTRO EN TIEMPO REAL</div><h1>Directo</h1><p>Elige un partido activo para comenzar.</p></div></div><div class="card empty"><div class="big">●</div><b>Sin partido activo</b><p>Abre un partido en la sección Partidos.</p><button class="btn" onclick="setTab('matches')">Ver partidos</button></div>`;
